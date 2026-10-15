@@ -1,3 +1,19 @@
+Aqui está o código atualizado com o fluxo específico solicitado para o Almoço (e para as refeições em geral):
+O que mudou:
+
+    Pergunta de Quantidade de Porções Primeiro: Antes de pedir os alimentos principais, o sistema pergunta "Quantidade de porções?" (ex: 2).
+
+    Cadastro Sequencial das Porções com Gramagem: Em seguida, insere os alimentos com seus respectivos pesos em gramas (ex: Arroz com 100g e Feijão com 50g).
+
+    Fluxo de Proteínas e Verduras/Hortaliças: Mantidas as perguntas de confirmação (Possui proteína? / Possui verdura/hortaliça?).
+
+    Sem Aveia no Almoço + Pergunta de Fruta Ativa: A opção de Aveia foi removida do Almoço. Em seu lugar, foi adicionada a opção "Deseja cadastrar alguma fruta?" caso queira registrar uma fruta na refeição/sobremesa.
+
+Código Atualizado (src/app/page.tsx)
+
+Substitua todo o conteúdo do seu arquivo src/app/page.tsx no VS Code por este código:
+TypeScript
+
 'use client'
 
 import { useState, useEffect } from 'react'
@@ -46,15 +62,16 @@ export default function Home() {
   const [horarioAtual, setHorarioAtual] = useState('07:30')
   const [ingredientesTemp, setIngredientesTemp] = useState<Ingrediente[]>([])
 
-  // Formulário de Alimento Principal (Porção + Gramas)
+  // Quantidade Geral de Porções
+  const [qtdPorcoesGeral, setQtdPorcoesGeral] = useState('')
+
+  // Formulário de Alimento Principal
   const [nomeAlimento, setNomeAlimento] = useState('')
-  const [porcaoAlimento, setPorcaoAlimento] = useState('')
   const [gramasAlimento, setGramasAlimento] = useState('')
 
   // Proteína
   const [temProteina, setTemProteina] = useState<boolean | null>(null)
   const [nomeProteina, setNomeProteina] = useState('')
-  const [porcaoProteina, setPorcaoProteina] = useState('')
   const [gramasProteina, setGramasProteina] = useState('')
 
   // Verduras e Hortaliças
@@ -62,14 +79,13 @@ export default function Home() {
   const [verdurasSelecionadas, setVerdurasSelecionadas] = useState<string[]>([])
   const [outraVerdura, setOutraVerdura] = useState('')
 
-  // Extras (Fruta / Aveia - Apenas no Café da Manhã)
+  // Fruta (Disponível em todas as refeições)
   const [perguntaFruta, setPerguntaFruta] = useState<boolean | null>(null)
   const [nomeFruta, setNomeFruta] = useState('')
-  const [porcaoFruta, setPorcaoFruta] = useState('')
   const [gramasFruta, setGramasFruta] = useState('')
 
+  // Aveia (Disponível EXCLUSIVAMENTE no Café da Manhã)
   const [perguntaAveia, setPerguntaAveia] = useState<boolean | null>(null)
-  const [porcaoAveia, setPorcaoAveia] = useState('')
   const [gramasAveia, setGramasAveia] = useState('')
 
   useEffect(() => {
@@ -122,17 +138,16 @@ export default function Home() {
     const etapa = ETAPAS_REFEICOES[idxEtapa]
     setHorarioAtual(etapa.horarioPadrao)
     setIngredientesTemp([])
+    setQtdPorcoesGeral('')
     resetarFormIngrediente()
   }
 
   const resetarFormIngrediente = () => {
     setNomeAlimento('')
-    setPorcaoAlimento('')
     setGramasAlimento('')
 
     setTemProteina(null)
     setNomeProteina('')
-    setPorcaoProteina('')
     setGramasProteina('')
 
     setTemVerdura(null)
@@ -141,11 +156,9 @@ export default function Home() {
 
     setPerguntaFruta(null)
     setNomeFruta('')
-    setPorcaoFruta('')
     setGramasFruta('')
 
     setPerguntaAveia(null)
-    setPorcaoAveia('')
     setGramasAveia('')
   }
 
@@ -170,20 +183,22 @@ export default function Home() {
       return
     }
 
+    const porcaoRotulo = qtdPorcoesGeral.trim() ? `${qtdPorcoesGeral.trim()} Porção(ões)` : ''
+
     const novosIngredientes: Ingrediente[] = []
 
     if (nomeAlimento.trim()) {
       novosIngredientes.push({
         nome: nomeAlimento,
-        porcao: porcaoAlimento.trim(),
+        porcao: porcaoRotulo,
         gramas: formatarGramaEntrada(gramasAlimento)
       })
     }
 
     if (temProteina && nomeProteina.trim()) {
       novosIngredientes.push({
-        nome: nomeProteina,
-        porcao: porcaoProteina.trim(),
+        nome: `Proteína: ${nomeProteina}`,
+        porcao: porcaoRotulo,
         gramas: formatarGramaEntrada(gramasProteina)
       })
     }
@@ -205,18 +220,18 @@ export default function Home() {
       }
     }
 
-    if (etapaIndice === 0 && perguntaFruta && nomeFruta.trim()) {
+    if (perguntaFruta && nomeFruta.trim()) {
       novosIngredientes.push({
-        nome: nomeFruta,
-        porcao: porcaoFruta.trim(),
+        nome: `Fruta: ${nomeFruta}`,
+        porcao: '',
         gramas: formatarGramaEntrada(gramasFruta)
       })
     }
 
-    if (etapaIndice === 0 && perguntaAveia && (porcaoAveia.trim() || gramasAveia.trim())) {
+    if (etapaIndice === 0 && perguntaAveia && gramasAveia.trim()) {
       novosIngredientes.push({
         nome: 'Aveia em flocos finos',
-        porcao: porcaoAveia.trim(),
+        porcao: '',
         gramas: formatarGramaEntrada(gramasAveia)
       })
     }
@@ -232,18 +247,20 @@ export default function Home() {
 
     let listaFinalIngredientes = [...ingredientesTemp]
 
+    const porcaoRotulo = qtdPorcoesGeral.trim() ? `${qtdPorcoesGeral.trim()} Porção(ões)` : ''
+
     if (nomeAlimento.trim() || verdurasSelecionadas.length > 0 || outraVerdura.trim() || (temProteina && nomeProteina.trim())) {
       if (nomeAlimento.trim()) {
         listaFinalIngredientes.push({
           nome: nomeAlimento,
-          porcao: porcaoAlimento.trim(),
+          porcao: porcaoRotulo,
           gramas: formatarGramaEntrada(gramasAlimento)
         })
       }
       if (temProteina && nomeProteina.trim()) {
         listaFinalIngredientes.push({
-          nome: nomeProteina,
-          porcao: porcaoProteina.trim(),
+          nome: `Proteína: ${nomeProteina}`,
+          porcao: porcaoRotulo,
           gramas: formatarGramaEntrada(gramasProteina)
         })
       }
@@ -263,17 +280,17 @@ export default function Home() {
           })
         }
       }
-      if (etapaIndice === 0 && perguntaFruta && nomeFruta.trim()) {
+      if (perguntaFruta && nomeFruta.trim()) {
         listaFinalIngredientes.push({
-          nome: nomeFruta,
-          porcao: porcaoFruta.trim(),
+          nome: `Fruta: ${nomeFruta}`,
+          porcao: '',
           gramas: formatarGramaEntrada(gramasFruta)
         })
       }
-      if (etapaIndice === 0 && perguntaAveia && (porcaoAveia.trim() || gramasAveia.trim())) {
+      if (etapaIndice === 0 && perguntaAveia && gramasAveia.trim()) {
         listaFinalIngredientes.push({
           nome: 'Aveia em flocos finos',
-          porcao: porcaoAveia.trim(),
+          porcao: '',
           gramas: formatarGramaEntrada(gramasAveia)
         })
       }
@@ -337,7 +354,7 @@ export default function Home() {
 
   const formatarExibicaoItem = (ing: Ingrediente) => {
     let texto = ''
-    if (ing.porcao) texto += `${ing.porcao} de `
+    if (ing.porcao) texto += `${ing.porcao} - `
     texto += ing.nome
     if (ing.gramas) {
       texto += ing.gramas === 'À vontade' ? ' (À vontade)' : ` (${ing.gramas})`
@@ -495,6 +512,20 @@ export default function Home() {
             />
           </div>
 
+          {/* PERGUNTA DE QUANTIDADE DE PORÇÕES PRIMEIRO */}
+          <div style={{ background: '#eff6ff', padding: '12px', borderRadius: '8px', border: '1px solid #bfdbfe', marginBottom: '12px' }}>
+            <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#1e40af', display: 'block', marginBottom: '4px' }}>
+              Quantidade de porções nesta refeição? (ex: 2)
+            </label>
+            <input
+              type="number"
+              placeholder="Digite o número de porções (ex: 1, 2, 3)"
+              value={qtdPorcoesGeral}
+              onChange={e => setQtdPorcoesGeral(e.target.value)}
+              style={{ ...inputStyle, width: '100%' }}
+            />
+          </div>
+
           {ingredientesTemp.length > 0 && (
             <div style={{ background: '#f0fdf4', padding: '10px', borderRadius: '8px', marginBottom: '14px', border: '1px solid #bbf7d0' }}>
               <strong style={{ fontSize: '12px', color: '#166534' }}>Itens já incluídos no {ETAPAS_REFEICOES[etapaIndice].titulo}:</strong>
@@ -515,21 +546,14 @@ export default function Home() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '10px' }}>
               <input
                 type="text"
-                placeholder="Qual alimento? (ex: arroz branco, feijão carioca)"
+                placeholder="Qual alimento? (ex: arroz, feijão)"
                 value={nomeAlimento}
                 onChange={e => setNomeAlimento(e.target.value)}
                 style={inputStyle}
               />
               <input
                 type="text"
-                placeholder="Porção/Medida? (ex: 3 Colheres de sopa cheias, 1 Concha rasa)"
-                value={porcaoAlimento}
-                onChange={e => setPorcaoAlimento(e.target.value)}
-                style={inputStyle}
-              />
-              <input
-                type="text"
-                placeholder="Quantidade em gramas? (ex: 75g, 80g)"
+                placeholder="Quantidade em gramas? (ex: 100g, 50g)"
                 value={gramasAlimento}
                 onChange={e => setGramasAlimento(e.target.value)}
                 style={inputStyle}
@@ -547,7 +571,7 @@ export default function Home() {
                   Sim
                 </button>
                 <button
-                  onClick={() => { setTemProteina(false); setNomeProteina(''); setPorcaoProteina(''); setGramasProteina('') }}
+                  onClick={() => { setTemProteina(false); setNomeProteina(''); setGramasProteina('') }}
                   style={{ padding: '6px 14px', borderRadius: '6px', border: 'none', background: temProteina === false ? '#ef4444' : '#e5e7eb', color: temProteina === false ? '#fff' : '#000', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}
                 >
                   Não
@@ -562,13 +586,6 @@ export default function Home() {
                     placeholder="Qual proteína? (ex: peito de frango grelhado)"
                     value={nomeProteina}
                     onChange={e => setNomeProteina(e.target.value)}
-                    style={inputStyle}
-                  />
-                  <input
-                    type="text"
-                    placeholder="Porção/Medida? (ex: 1 Filé médio)"
-                    value={porcaoProteina}
-                    onChange={e => setPorcaoProteina(e.target.value)}
                     style={inputStyle}
                   />
                   <input
@@ -629,34 +646,33 @@ export default function Home() {
               )}
             </div>
 
-            {/* FRUTA E AVEIA - EXCLUSIVAS DO CAFÉ DA MANHÃ (ETAPA 0) */}
+            {/* FRUTA (DISPONÍVEL EM TODAS AS REFEIÇÕES) */}
+            <div style={{ marginTop: '12px', borderTop: '1px dashed #d1d5db', paddingTop: '10px' }}>
+              <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#000000', display: 'block' }}>Deseja cadastrar alguma Fruta?</label>
+              <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
+                <button onClick={() => setPerguntaFruta(true)} style={{ padding: '4px 10px', fontSize: '11px', borderRadius: '4px', border: 'none', background: perguntaFruta ? '#047857' : '#e5e7eb', color: perguntaFruta ? '#fff' : '#000', fontWeight: 'bold' }}>Sim</button>
+                <button onClick={() => setPerguntaFruta(false)} style={{ padding: '4px 10px', fontSize: '11px', borderRadius: '4px', border: 'none', background: perguntaFruta === false ? '#ef4444' : '#e5e7eb', color: perguntaFruta === false ? '#fff' : '#000', fontWeight: 'bold' }}>Não</button>
+              </div>
+
+              {perguntaFruta && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '6px' }}>
+                  <input placeholder="Qual fruta? (ex: Mamão, Laranja)" value={nomeFruta} onChange={e => setNomeFruta(e.target.value)} style={inputStyle} />
+                  <input placeholder="Gramas? (ex: 170g)" value={gramasFruta} onChange={e => setGramasFruta(e.target.value)} style={inputStyle} />
+                </div>
+              )}
+            </div>
+
+            {/* AVEIA (EXCLUSIVA DO CAFÉ DA MANHÃ) */}
             {etapaIndice === 0 && (
               <div style={{ marginTop: '12px', borderTop: '1px dashed #d1d5db', paddingTop: '10px' }}>
-                <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#000000', display: 'block' }}>Deseja cadastrar alguma Fruta?</label>
-                <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
-                  <button onClick={() => setPerguntaFruta(true)} style={{ padding: '4px 10px', fontSize: '11px', borderRadius: '4px', border: 'none', background: perguntaFruta ? '#047857' : '#e5e7eb', color: perguntaFruta ? '#fff' : '#000', fontWeight: 'bold' }}>Sim</button>
-                  <button onClick={() => setPerguntaFruta(false)} style={{ padding: '4px 10px', fontSize: '11px', borderRadius: '4px', border: 'none', background: perguntaFruta === false ? '#ef4444' : '#e5e7eb', color: perguntaFruta === false ? '#fff' : '#000', fontWeight: 'bold' }}>Não</button>
-                </div>
-
-                {perguntaFruta && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '6px' }}>
-                    <input placeholder="Qual fruta? (ex: Mamão)" value={nomeFruta} onChange={e => setNomeFruta(e.target.value)} style={inputStyle} />
-                    <input placeholder="Porção/Medida? (ex: 1 Fatia média)" value={porcaoFruta} onChange={e => setPorcaoFruta(e.target.value)} style={inputStyle} />
-                    <input placeholder="Gramas? (ex: 170g)" value={gramasFruta} onChange={e => setGramasFruta(e.target.value)} style={inputStyle} />
-                  </div>
-                )}
-
-                <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#000000', display: 'block', marginTop: '10px' }}>Possui Aveia?</label>
+                <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#000000', display: 'block' }}>Possui Aveia?</label>
                 <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
                   <button onClick={() => setPerguntaAveia(true)} style={{ padding: '4px 10px', fontSize: '11px', borderRadius: '4px', border: 'none', background: perguntaAveia ? '#047857' : '#e5e7eb', color: perguntaAveia ? '#fff' : '#000', fontWeight: 'bold' }}>Sim</button>
                   <button onClick={() => setPerguntaAveia(false)} style={{ padding: '4px 10px', fontSize: '11px', borderRadius: '4px', border: 'none', background: perguntaAveia === false ? '#ef4444' : '#e5e7eb', color: perguntaAveia === false ? '#fff' : '#000', fontWeight: 'bold' }}>Não</button>
                 </div>
 
                 {perguntaAveia && (
-                  <div style={{ display: 'flex', gap: '6px', marginTop: '6px' }}>
-                    <input placeholder="Porção? (ex: 1 Colher de sopa cheia)" value={porcaoAveia} onChange={e => setPorcaoAveia(e.target.value)} style={{ ...inputStyle, flex: 1 }} />
-                    <input placeholder="Gramas? (ex: 15g)" value={gramasAveia} onChange={e => setGramasAveia(e.target.value)} style={{ ...inputStyle, flex: 1 }} />
-                  </div>
+                  <input placeholder="Gramas da aveia? (ex: 15g)" value={gramasAveia} onChange={e => setGramasAveia(e.target.value)} style={{ ...inputStyle, width: '100%', marginTop: '6px' }} />
                 )}
               </div>
             )}
