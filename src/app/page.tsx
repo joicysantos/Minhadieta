@@ -4,8 +4,8 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 
-type Substituicao = { nome: string; quantidade: string }
-type Ingrediente = { nome: string; quantidade: string; substituicoes: Substituicao[] }
+type Substituicao = { nome: string; quantidade: string; gramas?: string }
+type Ingrediente = { nome: string; quantidade: string; gramas?: string; substituicoes: Substituicao[] }
 type Refeicao = { horario: string; nome: string; opcaoRotulo?: string; ingredientes: Ingrediente[]; receitaOuObs?: string }
 
 const DIAS_SEMANA = [
@@ -45,18 +45,22 @@ export default function Home() {
   // Formulário do Ingrediente Atual
   const [nomeAlimento, setNomeAlimento] = useState('')
   const [qtdAlimento, setQtdAlimento] = useState('')
+  const [gramasAlimento, setGramasAlimento] = useState('')
   const [temSubstituicao, setTemSubstituicao] = useState<boolean | null>(null)
   const [substituicoesTemp, setSubstituicoesTemp] = useState<Substituicao[]>([])
   const [nomeSub, setNomeSub] = useState('')
   const [qtdSub, setQtdSub] = useState('')
+  const [gramasSub, setGramasSub] = useState('')
 
-  // Perguntas Extras (Fruta / Aveia / Receita)
+  // Perguntas Extras
   const [perguntaFruta, setPerguntaFruta] = useState<boolean | null>(null)
   const [nomeFruta, setNomeFruta] = useState('')
   const [qtdFruta, setQtdFruta] = useState('')
+  const [gramasFruta, setGramasFruta] = useState('')
 
   const [perguntaAveia, setPerguntaAveia] = useState<boolean | null>(null)
   const [qtdAveia, setQtdAveia] = useState('')
+  const [gramasAveia, setGramasAveia] = useState('')
 
   useEffect(() => {
     const carregarDados = async () => {
@@ -117,22 +121,35 @@ export default function Home() {
   const resetarFormIngrediente = () => {
     setNomeAlimento('')
     setQtdAlimento('')
+    setGramasAlimento('')
     setTemSubstituicao(null)
     setSubstituicoesTemp([])
     setNomeSub('')
     setQtdSub('')
+    setGramasSub('')
     setPerguntaFruta(null)
     setNomeFruta('')
     setQtdFruta('')
+    setGramasFruta('')
     setPerguntaAveia(null)
     setQtdAveia('')
+    setGramasAveia('')
+  }
+
+  const formatarQtdEGramas = (qtd: string, gramas?: string) => {
+    const gTexto = gramas ? `(${gramas.replace(/g$/i, '')}g)` : ''
+    return `${qtd} ${gTexto}`.trim()
   }
 
   const adicionarSubstituicaoLista = () => {
     if (!nomeSub.trim()) return
-    setSubstituicoesTemp([...substituicoesTemp, { nome: nomeSub, quantidade: qtdSub }])
+    setSubstituicoesTemp([...substituicoesTemp, { 
+      nome: nomeSub, 
+      quantidade: formatarQtdEGramas(qtdSub, gramasSub)
+    }])
     setNomeSub('')
     setQtdSub('')
+    setGramasSub('')
   }
 
   const confirmarIngrediente = () => {
@@ -143,26 +160,24 @@ export default function Home() {
 
     const novoIng: Ingrediente = {
       nome: nomeAlimento,
-      quantidade: qtdAlimento,
+      quantidade: formatarQtdEGramas(qtdAlimento, gramasAlimento),
       substituicoes: [...substituicoesTemp]
     }
 
     const novosIngredientes = [...ingredientesTemp, novoIng]
 
-    // Adiciona Fruta se informada
     if (perguntaFruta && nomeFruta) {
       novosIngredientes.push({
         nome: nomeFruta,
-        quantidade: qtdFruta,
+        quantidade: formatarQtdEGramas(qtdFruta, gramasFruta),
         substituicoes: []
       })
     }
 
-    // Adiciona Aveia se informada
-    if (perguntaAveia && qtdAveia) {
+    if (perguntaAveia && (qtdAveia || gramasAveia)) {
       novosIngredientes.push({
         nome: 'Aveia em flocos finos',
-        quantidade: qtdAveia,
+        quantidade: formatarQtdEGramas(qtdAveia, gramasAveia),
         substituicoes: [{ nome: 'Psyllium', quantidade: '1 Colher(es) de sopa (10g)' }]
       })
     }
@@ -189,17 +204,14 @@ export default function Home() {
     salvarDietaNoBanco(listaAtualizada)
 
     if (desejaOutraOpcao) {
-      // Cadastrar outra opção para a mesma refeição
-      const proximaOpcao = opcaoNumero + 1
-      resetarRefeicaoTemp(etapaIndice, proximaOpcao)
+      resetarRefeicaoTemp(etapaIndice, opcaoNumero + 1)
     } else {
-      // Avançar para a próxima refeição do dia
       if (etapaIndice + 1 < ETAPAS_REFEICOES.length) {
         const proximaEtapa = etapaIndice + 1
         setEtapaIndice(proximaEtapa)
         resetarRefeicaoTemp(proximaEtapa, 1)
       } else {
-        alert('🎉 Cadastro da dieta para ' + DIAS_SEMANA.find(d => d.valor === diaSelecionado)?.nome + ' concluído com sucesso!')
+        alert('🎉 Cadastro da dieta concluído com sucesso!')
         setModoWizard(false)
       }
     }
@@ -236,7 +248,7 @@ export default function Home() {
         </button>
       </div>
 
-      {/* Seleção de Dia da Semana */}
+      {/* Seleção de Dia */}
       <div style={{ background: '#fff', padding: '12px', borderRadius: '10px', marginBottom: '14px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
         <label style={{ display: 'block', fontWeight: 'bold', fontSize: '13px', marginBottom: '6px', color: '#374151' }}>
           Qual dia da semana deseja visualizar / cadastrar?
@@ -264,7 +276,7 @@ export default function Home() {
         </div>
       </div>
 
-      {/* MODAL / PAINEL DE CADASTRO GUIADO (WIZARD) */}
+      {/* WIZARD DE CADASTRO GUIADO */}
       {modoWizard ? (
         <div style={{ background: '#fff', padding: '18px', borderRadius: '12px', border: '2px solid #047857', marginBottom: '16px', boxShadow: '0 4px 12px rgba(0,0,0,0.15)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e5e7eb', paddingBottom: '10px', marginBottom: '12px' }}>
@@ -294,14 +306,13 @@ export default function Home() {
             />
           </div>
 
-          {/* ITENS JÁ ADICIONADOS NESSA OPÇÃO */}
           {ingredientesTemp.length > 0 && (
             <div style={{ background: '#f0fdf4', padding: '10px', borderRadius: '8px', marginBottom: '14px', border: '1px solid #bbf7d0' }}>
               <strong style={{ fontSize: '12px', color: '#166534' }}>Itens cadastrados nesta opção:</strong>
               <ul style={{ margin: '6px 0 0 18px', padding: 0, fontSize: '13px', color: '#15803d' }}>
                 {ingredientesTemp.map((item, idx) => (
                   <li key={idx}>
-                    <strong>{item.nome}</strong> {item.quantidade && `- ${item.quantidade}`}
+                    <strong>{item.nome}</strong> {item.quantidade}
                     {item.substituicoes.length > 0 && ` (${item.substituicoes.length} substituição(ões))`}
                   </li>
                 ))}
@@ -309,7 +320,7 @@ export default function Home() {
             </div>
           )}
 
-          {/* PERGUNTAS DO ITEM ATUAL */}
+          {/* CAMPOS DO ITEM COM CAMPO DE GRAMAS SEPARADO */}
           <div style={{ background: '#f9fafb', padding: '12px', borderRadius: '8px', border: '1px solid #e5e7eb', marginBottom: '12px' }}>
             <h4 style={{ margin: '0 0 10px 0', fontSize: '14px', color: '#1f2937' }}>Adicionar Item / Alimento:</h4>
             
@@ -321,13 +332,22 @@ export default function Home() {
                 onChange={e => setNomeAlimento(e.target.value)}
                 style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #d1d5db', fontSize: '13px' }}
               />
-              <input
-                type="text"
-                placeholder="Quantidade? (ex: 2 Fatia(s) (50g))"
-                value={qtdAlimento}
-                onChange={e => setQtdAlimento(e.target.value)}
-                style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #d1d5db', fontSize: '13px' }}
-              />
+              <div style={{ display: 'flex', gap: '6px' }}>
+                <input
+                  type="text"
+                  placeholder="Medida? (ex: 2 Fatia(s))"
+                  value={qtdAlimento}
+                  onChange={e => setQtdAlimento(e.target.value)}
+                  style={{ flex: 2, padding: '8px', borderRadius: '6px', border: '1px solid #d1d5db', fontSize: '13px' }}
+                />
+                <input
+                  type="text"
+                  placeholder="Gramas? (ex: 50g)"
+                  value={gramasAlimento}
+                  onChange={e => setGramasAlimento(e.target.value)}
+                  style={{ flex: 1, padding: '8px', borderRadius: '6px', border: '1px solid #d1d5db', fontSize: '13px' }}
+                />
+              </div>
             </div>
 
             {/* SUBSTITUIÇÕES */}
@@ -359,13 +379,22 @@ export default function Home() {
                       onChange={e => setNomeSub(e.target.value)}
                       style={{ padding: '6px', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '12px' }}
                     />
-                    <input
-                      type="text"
-                      placeholder="Quantidade? (ex: 1 Pedaço médio (135g))"
-                      value={qtdSub}
-                      onChange={e => setQtdSub(e.target.value)}
-                      style={{ padding: '6px', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '12px' }}
-                    />
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      <input
+                        type="text"
+                        placeholder="Medida? (ex: 1 Pedaço)"
+                        value={qtdSub}
+                        onChange={e => setQtdSub(e.target.value)}
+                        style={{ flex: 2, padding: '6px', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '12px' }}
+                      />
+                      <input
+                        type="text"
+                        placeholder="Gramas? (ex: 135g)"
+                        value={gramasSub}
+                        onChange={e => setGramasSub(e.target.value)}
+                        style={{ flex: 1, padding: '6px', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '12px' }}
+                      />
+                    </div>
                     <button
                       onClick={adicionarSubstituicaoLista}
                       style={{ padding: '6px', background: '#2563eb', color: '#fff', border: 'none', borderRadius: '4px', fontSize: '12px', fontWeight: 'bold', cursor: 'pointer' }}
@@ -388,34 +417,6 @@ export default function Home() {
               )}
             </div>
 
-            {/* PERGUNTAS ESPECÍFICAS DE FRUTA / AVEIA NO CAFÉ */}
-            {etapaIndice === 0 && (
-              <div style={{ marginTop: '12px', borderTop: '1px dashed #d1d5db', paddingTop: '10px' }}>
-                <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#374151', display: 'block' }}>Deseja cadastrar alguma Fruta neste café?</label>
-                <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
-                  <button onClick={() => setPerguntaFruta(true)} style={{ padding: '4px 10px', fontSize: '11px', borderRadius: '4px', border: 'none', background: perguntaFruta ? '#047857' : '#e5e7eb', color: perguntaFruta ? '#fff' : '#374151' }}>Sim</button>
-                  <button onClick={() => setPerguntaFruta(false)} style={{ padding: '4px 10px', fontSize: '11px', borderRadius: '4px', border: 'none', background: perguntaFruta === false ? '#ef4444' : '#e5e7eb', color: perguntaFruta === false ? '#fff' : '#374151' }}>Não</button>
-                </div>
-
-                {perguntaFruta && (
-                  <div style={{ display: 'flex', gap: '6px', marginTop: '6px' }}>
-                    <input placeholder="Qual fruta? (ex: Mamão)" value={nomeFruta} onChange={e => setNomeFruta(e.target.value)} style={{ flex: 1, padding: '5px', fontSize: '12px', borderRadius: '4px', border: '1px solid #d1d5db' }} />
-                    <input placeholder="Quantidade? (ex: 1 Fatia)" value={qtdFruta} onChange={e => setQtdFruta(e.target.value)} style={{ flex: 1, padding: '5px', fontSize: '12px', borderRadius: '4px', border: '1px solid #d1d5db' }} />
-                  </div>
-                )}
-
-                <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#374151', display: 'block', marginTop: '10px' }}>Possui Aveia?</label>
-                <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
-                  <button onClick={() => setPerguntaAveia(true)} style={{ padding: '4px 10px', fontSize: '11px', borderRadius: '4px', border: 'none', background: perguntaAveia ? '#047857' : '#e5e7eb', color: perguntaAveia ? '#fff' : '#374151' }}>Sim</button>
-                  <button onClick={() => setPerguntaAveia(false)} style={{ padding: '4px 10px', fontSize: '11px', borderRadius: '4px', border: 'none', background: perguntaAveia === false ? '#ef4444' : '#e5e7eb', color: perguntaAveia === false ? '#fff' : '#374151' }}>Não</button>
-                </div>
-
-                {perguntaAveia && (
-                  <input placeholder="Quantidade da aveia? (ex: 1 Colher de sopa)" value={qtdAveia} onChange={e => setQtdAveia(e.target.value)} style={{ width: '100%', padding: '5px', fontSize: '12px', borderRadius: '4px', border: '1px solid #d1d5db', marginTop: '6px' }} />
-                )}
-              </div>
-            )}
-
             <button
               onClick={confirmarIngrediente}
               style={{ width: '100%', marginTop: '12px', padding: '10px', background: '#047857', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 'bold', fontSize: '13px', cursor: 'pointer' }}
@@ -424,7 +425,6 @@ export default function Home() {
             </button>
           </div>
 
-          {/* CAMPO DE RECEITA OU OBSERVAÇÃO (OPCIONAL) */}
           <div style={{ marginBottom: '14px' }}>
             <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#374151' }}>Receita Culinária ou Observações desta Refeição (Opcional):</label>
             <textarea
@@ -436,7 +436,6 @@ export default function Home() {
             />
           </div>
 
-          {/* PERGUNTA FINAL DA OPÇÃO */}
           <div style={{ background: '#f3f4f6', padding: '12px', borderRadius: '8px', border: '1px solid #d1d5db', textAlign: 'center' }}>
             <p style={{ margin: '0 0 10px 0', fontWeight: 'bold', fontSize: '13px', color: '#1f2937' }}>
               Deseja cadastrar OUTRA OPÇÃO para o {ETAPAS_REFEICOES[etapaIndice].titulo}?
@@ -468,7 +467,7 @@ export default function Home() {
         </button>
       )}
 
-      {/* EXIBIÇÃO DA DIETA COMPLETA FORMATADA */}
+      {/* EXIBIÇÃO DA DIETA */}
       <div id="conteudo-dieta" style={{ background: '#fff', padding: '16px', borderRadius: '10px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
         <h2 style={{ fontSize: '18px', color: '#047857', borderBottom: '2px solid #047857', paddingBottom: '6px', marginTop: 0 }}>
           Dieta - {DIAS_SEMANA.find(d => d.valor === diaSelecionado)?.nome}
@@ -476,7 +475,7 @@ export default function Home() {
 
         {refeicoes.length === 0 ? (
           <p style={{ color: '#9ca3af', fontSize: '14px', textAlign: 'center', margin: '30px 0' }}>
-            Nenhuma dieta cadastrada para este dia ainda. Clique no botão acima para iniciar!
+            Nenhuma dieta cadastrada para este dia ainda.
           </p>
         ) : (
           refeicoes.map((ref, iRef) => (
@@ -487,8 +486,7 @@ export default function Home() {
                 </h3>
                 <button
                   onClick={() => {
-                    const confirmacao = confirm('Deseja excluir esta refeição?')
-                    if (confirmacao) {
+                    if (confirm('Deseja excluir esta refeição?')) {
                       const filtradas = refeicoes.filter((_, idx) => idx !== iRef)
                       setRefeicoes(filtradas)
                       salvarDietaNoBanco(filtradas)
@@ -500,7 +498,6 @@ export default function Home() {
                 </button>
               </div>
 
-              {/* Lista de Alimentos Principais */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', fontSize: '13px', color: '#374151' }}>
                 {ref.ingredientes.map((ing, iIng) => (
                   <div key={iIng}>
@@ -509,7 +506,6 @@ export default function Home() {
                 ))}
               </div>
 
-              {/* Lista de Substituições no Padrão Solicitado */}
               {ref.ingredientes.map((ing, iIng) => (
                 ing.substituicoes.length > 0 && (
                   <div key={iIng} style={{ marginTop: '8px', fontSize: '12px', color: '#4b5563', paddingLeft: '8px', borderLeft: '2px solid #cbd5e1' }}>
@@ -528,7 +524,6 @@ export default function Home() {
                 )
               ))}
 
-              {/* Receita ou Observações Culinárias */}
               {ref.receitaOuObs && (
                 <div style={{ marginTop: '10px', background: '#fffbe3', padding: '8px 12px', borderRadius: '6px', border: '1px solid #fef08a', fontSize: '12px', color: '#713f12' }}>
                   <strong>Observações / Receita:</strong>
@@ -540,7 +535,6 @@ export default function Home() {
         )}
       </div>
 
-      {/* BOTÃO DE EXPORTAÇÃO DE PDF */}
       <div style={{ marginTop: '14px' }}>
         <button
           onClick={gerardorPDF}
