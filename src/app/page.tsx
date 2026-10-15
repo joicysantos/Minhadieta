@@ -4,8 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 
-type Substituicao = { nome: string; gramas: string }
-type Ingrediente = { nome: string; gramas: string; substituicoes: Substituicao[] }
+type Ingrediente = { nome: string; gramas: string }
 type Refeicao = { horario: string; nome: string; opcaoRotulo?: string; ingredientes: Ingrediente[]; receitaOuObs?: string }
 
 const DIAS_SEMANA = [
@@ -42,14 +41,14 @@ export default function Home() {
   const [ingredientesTemp, setIngredientesTemp] = useState<Ingrediente[]>([])
   const [receitaObsTemp, setReceitaObsTemp] = useState('')
 
-  // Formulário do Ingrediente Atual (Apenas Gramas)
+  // Formulário de Alimento Principal (Apenas Gramas)
   const [nomeAlimento, setNomeAlimento] = useState('')
   const [gramasAlimento, setGramasAlimento] = useState('')
 
-  const [temSubstituicao, setTemSubstituicao] = useState<boolean | null>(null)
-  const [substituicoesTemp, setSubstituicoesTemp] = useState<Substituicao[]>([])
-  const [nomeSub, setNomeSub] = useState('')
-  const [gramasSub, setGramasSub] = useState('')
+  // Perguntas de Proteína
+  const [temProteina, setTemProteina] = useState<boolean | null>(null)
+  const [nomeProteina, setNomeProteina] = useState('')
+  const [gramasProteina, setGramasProteina] = useState('')
 
   // Perguntas Extras (Fruta / Aveia)
   const [perguntaFruta, setPerguntaFruta] = useState<boolean | null>(null)
@@ -118,10 +117,9 @@ export default function Home() {
   const resetarFormIngrediente = () => {
     setNomeAlimento('')
     setGramasAlimento('')
-    setTemSubstituicao(null)
-    setSubstituicoesTemp([])
-    setNomeSub('')
-    setGramasSub('')
+    setTemProteina(null)
+    setNomeProteina('')
+    setGramasProteina('')
     setPerguntaFruta(null)
     setNomeFruta('')
     setGramasFruta('')
@@ -135,49 +133,46 @@ export default function Home() {
     return `${limpo}g`
   }
 
-  const adicionarSubstituicaoLista = () => {
-    if (!nomeSub.trim()) return
-    setSubstituicoesTemp([...substituicoesTemp, { 
-      nome: nomeSub, 
-      gramas: formatarGramas(gramasSub)
-    }])
-    setNomeSub('')
-    setGramasSub('')
-  }
-
   const confirmarIngrediente = () => {
     if (!nomeAlimento.trim()) {
-      alert('Informe o nome do alimento ou item.')
+      alert('Informe o nome do alimento ou item principal.')
       return
     }
 
-    const novoIng: Ingrediente = {
-      nome: nomeAlimento,
-      gramas: formatarGramas(gramasAlimento),
-      substituicoes: [...substituicoesTemp]
-    }
+    const novosIngredientes: Ingrediente[] = [
+      {
+        nome: nomeAlimento,
+        gramas: formatarGramas(gramasAlimento)
+      }
+    ]
 
-    const novosIngredientes = [...ingredientesTemp, novoIng]
-
-    if (perguntaFruta && nomeFruta) {
+    // Se selecionou Proteína, insere a Proteína
+    if (temProteina && nomeProteina.trim()) {
       novosIngredientes.push({
-        nome: nomeFruta,
-        gramas: formatarGramas(gramasFruta),
-        substituicoes: []
+        nome: `Proteína: ${nomeProteina}`,
+        gramas: formatarGramas(gramasProteina)
       })
     }
 
-    if (perguntaAveia && gramasAveia) {
+    // Se selecionou Fruta
+    if (perguntaFruta && nomeFruta.trim()) {
+      novosIngredientes.push({
+        nome: `Fruta: ${nomeFruta}`,
+        gramas: formatarGramas(gramasFruta)
+      })
+    }
+
+    // Se selecionou Aveia
+    if (perguntaAveia && gramasAveia.trim()) {
       novosIngredientes.push({
         nome: 'Aveia em flocos finos',
-        gramas: formatarGramas(gramasAveia),
-        substituicoes: [{ nome: 'Psyllium', gramas: '10g' }]
+        gramas: formatarGramas(gramasAveia)
       })
     }
 
-    setIngredientesTemp(novosIngredientes)
+    setIngredientesTemp([...ingredientesTemp, ...novosIngredientes])
     resetarFormIngrediente()
-    alert('Item cadastrado com sucesso!')
+    alert('Item(ns) adicionado(s) com sucesso à refeição!')
   }
 
   const finalizarOpcaoRefeicao = (desejaOutraOpcao: boolean) => {
@@ -224,11 +219,10 @@ export default function Home() {
     }).from(elemento).save()
   }
 
-  // Estilo padrão para inputs com texto preto forte
   const inputStyle = {
     padding: '10px',
     borderRadius: '6px',
-    border: '1.5px solid #4b5563',
+    border: '1.5px solid #374151',
     fontSize: '14px',
     color: '#000000',
     backgroundColor: '#ffffff',
@@ -312,26 +306,25 @@ export default function Home() {
 
           {ingredientesTemp.length > 0 && (
             <div style={{ background: '#f0fdf4', padding: '10px', borderRadius: '8px', marginBottom: '14px', border: '1px solid #bbf7d0' }}>
-              <strong style={{ fontSize: '12px', color: '#166534' }}>Itens cadastrados nesta opção:</strong>
+              <strong style={{ fontSize: '12px', color: '#166534' }}>Itens adicionados nesta opção:</strong>
               <ul style={{ margin: '6px 0 0 18px', padding: 0, fontSize: '13px', color: '#000000', fontWeight: '500' }}>
                 {ingredientesTemp.map((item, idx) => (
                   <li key={idx}>
                     <strong>{item.nome}</strong> {item.gramas && `- ${item.gramas}`}
-                    {item.substituicoes.length > 0 && ` (${item.substituicoes.length} substituição(ões))`}
                   </li>
                 ))}
               </ul>
             </div>
           )}
 
-          {/* FORMULÁRIO DO ITEM (EXCLUSIVO GRAMAS) */}
+          {/* FORMULÁRIO DO ITEM PRINCIPAL E PERGUNTA DE PROTEÍNA */}
           <div style={{ background: '#f9fafb', padding: '12px', borderRadius: '8px', border: '1px solid #d1d5db', marginBottom: '12px' }}>
-            <h4 style={{ margin: '0 0 10px 0', fontSize: '14px', color: '#000000', fontWeight: 'bold' }}>Adicionar Item / Alimento:</h4>
+            <h4 style={{ margin: '0 0 10px 0', fontSize: '14px', color: '#000000', fontWeight: 'bold' }}>Adicionar Item / Alimento Principal:</h4>
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '10px' }}>
               <input
                 type="text"
-                placeholder="Qual alimento? (ex: Peito de frango grelhado)"
+                placeholder="Qual alimento? (ex: Arroz branco, Pão de forma)"
                 value={nomeAlimento}
                 onChange={e => setNomeAlimento(e.target.value)}
                 style={inputStyle}
@@ -345,65 +338,46 @@ export default function Home() {
               />
             </div>
 
-            {/* SUBSTITUIÇÕES */}
-            <div style={{ marginTop: '10px', borderTop: '1px dashed #d1d5db', paddingTop: '10px' }}>
-              <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#000000' }}>Possui Substituição para este item?</label>
+            {/* PERGUNTA ESPECÍFICA DE PROTEÍNA */}
+            <div style={{ marginTop: '12px', borderTop: '1px dashed #d1d5db', paddingTop: '10px' }}>
+              <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#000000', display: 'block' }}>Possui Proteína nesta refeição?</label>
               <div style={{ display: 'flex', gap: '10px', marginTop: '6px' }}>
                 <button
-                  onClick={() => setTemSubstituicao(true)}
-                  style={{ padding: '6px 14px', borderRadius: '6px', border: 'none', background: temSubstituicao === true ? '#047857' : '#e5e7eb', color: temSubstituicao === true ? '#fff' : '#000', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}
+                  onClick={() => setTemProteina(true)}
+                  style={{ padding: '6px 14px', borderRadius: '6px', border: 'none', background: temProteina === true ? '#047857' : '#e5e7eb', color: temProteina === true ? '#fff' : '#000', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}
                 >
                   Sim
                 </button>
                 <button
-                  onClick={() => { setTemSubstituicao(false); setSubstituicoesTemp([]) }}
-                  style={{ padding: '6px 14px', borderRadius: '6px', border: 'none', background: temSubstituicao === false ? '#ef4444' : '#e5e7eb', color: temSubstituicao === false ? '#fff' : '#000', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}
+                  onClick={() => { setTemProteina(false); setNomeProteina(''); setGramasProteina('') }}
+                  style={{ padding: '6px 14px', borderRadius: '6px', border: 'none', background: temProteina === false ? '#ef4444' : '#e5e7eb', color: temProteina === false ? '#fff' : '#000', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}
                 >
                   Não
                 </button>
               </div>
 
-              {temSubstituicao && (
-                <div style={{ marginTop: '10px', background: '#fff', padding: '10px', borderRadius: '6px', border: '1px solid #d1d5db' }}>
-                  <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#2563eb' }}>Cadastrar Substituição:</span>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '6px' }}>
-                    <input
-                      type="text"
-                      placeholder="Qual substituição? (ex: Carne moída)"
-                      value={nomeSub}
-                      onChange={e => setNomeSub(e.target.value)}
-                      style={inputStyle}
-                    />
-                    <input
-                      type="text"
-                      placeholder="Quantidade em gramas? (ex: 80g)"
-                      value={gramasSub}
-                      onChange={e => setGramasSub(e.target.value)}
-                      style={inputStyle}
-                    />
-                    <button
-                      onClick={adicionarSubstituicaoLista}
-                      style={{ padding: '8px', background: '#2563eb', color: '#fff', border: 'none', borderRadius: '4px', fontSize: '12px', fontWeight: 'bold', cursor: 'pointer' }}
-                    >
-                      + Adicionar esta opção de substituição
-                    </button>
-                  </div>
-
-                  {substituicoesTemp.length > 0 && (
-                    <div style={{ marginTop: '8px' }}>
-                      <small style={{ fontWeight: 'bold', color: '#000000' }}>Substituições adicionadas:</small>
-                      <ul style={{ margin: '4px 0 0 16px', padding: 0, fontSize: '12px', color: '#000000' }}>
-                        {substituicoesTemp.map((s, i) => (
-                          <li key={i}>{s.nome} - {s.gramas}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+              {temProteina && (
+                <div style={{ marginTop: '10px', background: '#fff', padding: '10px', borderRadius: '6px', border: '1px solid #d1d5db', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#047857' }}>Dados da Proteína:</span>
+                  <input
+                    type="text"
+                    placeholder="Qual proteína? (ex: Peito de frango, Ovos, Carne moída)"
+                    value={nomeProteina}
+                    onChange={e => setNomeProteina(e.target.value)}
+                    style={inputStyle}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Quantidade em gramas da proteína? (ex: 120g)"
+                    value={gramasProteina}
+                    onChange={e => setGramasProteina(e.target.value)}
+                    style={inputStyle}
+                  />
                 </div>
               )}
             </div>
 
-            {/* PERGUNTAS DE FRUTA E AVEIA (SE FOR CAFÉ DA MANHÃ) */}
+            {/* PERGUNTAS DE FRUTA E AVEIA */}
             {etapaIndice === 0 && (
               <div style={{ marginTop: '12px', borderTop: '1px dashed #d1d5db', paddingTop: '10px' }}>
                 <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#000000', display: 'block' }}>Deseja cadastrar alguma Fruta?</label>
@@ -435,7 +409,7 @@ export default function Home() {
               onClick={confirmarIngrediente}
               style={{ width: '100%', marginTop: '12px', padding: '10px', background: '#047857', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 'bold', fontSize: '13px', cursor: 'pointer' }}
             >
-              + Confirmar e Salvar este Item na Refeição
+              + Confirmar e Salvar Item(ns) na Refeição
             </button>
           </div>
 
@@ -481,7 +455,7 @@ export default function Home() {
         </button>
       )}
 
-      {/* EXIBIÇÃO DA DIETA COM TEXTO PRETO E PESO EM GRAMAS */}
+      {/* EXIBIÇÃO DA DIETA */}
       <div id="conteudo-dieta" style={{ background: '#fff', padding: '16px', borderRadius: '10px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
         <h2 style={{ fontSize: '18px', color: '#047857', borderBottom: '2px solid #047857', paddingBottom: '6px', marginTop: 0, fontWeight: 'bold' }}>
           Dieta - {DIAS_SEMANA.find(d => d.valor === diaSelecionado)?.nome}
@@ -519,24 +493,6 @@ export default function Home() {
                   </div>
                 ))}
               </div>
-
-              {ref.ingredientes.map((ing, iIng) => (
-                ing.substituicoes.length > 0 && (
-                  <div key={iIng} style={{ marginTop: '8px', fontSize: '12px', color: '#000000', paddingLeft: '8px', borderLeft: '2px solid #9ca3af' }}>
-                    <span style={{ fontWeight: 'bold', color: '#000000' }}>
-                      - Opções de substituição para {ing.nome}:
-                    </span>
-                    <p style={{ margin: '2px 0 0 0', fontStyle: 'italic', color: '#000000' }}>
-                      {ing.substituicoes.map((sub, iSub) => (
-                        <span key={iSub}>
-                          {sub.nome} {sub.gramas && `(${sub.gramas})`}
-                          {iSub < ing.substituicoes.length - 1 ? ' - ou - ' : ''}
-                        </span>
-                      ))}
-                    </p>
-                  </div>
-                )
-              ))}
 
               {ref.receitaOuObs && (
                 <div style={{ marginTop: '10px', background: '#fffbe3', padding: '8px 12px', borderRadius: '6px', border: '1px solid #fef08a', fontSize: '12px', color: '#000000' }}>
