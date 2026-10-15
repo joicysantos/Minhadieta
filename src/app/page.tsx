@@ -1,25 +1,3 @@
-O código do arquivo src/app/page.tsx foi atualizado para contemplar os novos ajustes específicos solicitados para o Almoço (e demais refeições):
-O que mudou:
-
-    Sem opção de Aveia no Almoço: A pergunta de Aveia agora aparece exclusivamente no Café da Manhã (etapa 1). Ela foi removida do Almoço e das outras refeições.
-
-    Suporte a Porções / Medidas Caseiras + Gramas: No cadastro do alimento, agora você pode informar a porção/medida (ex: 1 Filé médio, 3 Colheres de sopa cheias, 1 Concha rasa) junto com a quantidade em gramas (ex: 100g, 75g, 80g).
-
-    Formatação Automática Idêntica ao Seu Exemplo: Ao preencher a porção e as gramas, o sistema formata a saída exatamente como no seu modelo:
-
-        3 Colheres de sopa cheias de arroz branco (75g)
-
-        1 Filé médio de peito de frango grelhado (100g)
-
-        1 Concha rasa de feijão carioca (80g)
-
-        Tomate, alface, cenoura ralada e pepino (Salada em lista)
-
-Código Atualizado (src/app/page.tsx)
-
-Substitua todo o conteúdo do seu arquivo src/app/page.tsx no VS Code por este código:
-TypeScript
-
 'use client'
 
 import { useState, useEffect } from 'react'
