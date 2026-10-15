@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 
 type Ingrediente = { nome: string; gramas: string }
-type Refeicao = { horario: string; nome: string; ingredientes: Ingrediente[]; receitaOuObs?: string }
+type Refeicao = { horario: string; nome: string; ingredientes: Ingrediente[] }
 
 const DIAS_SEMANA = [
   { valor: 'segunda', nome: 'Segunda-feira' },
@@ -45,7 +45,6 @@ export default function Home() {
   const [etapaIndice, setEtapaIndice] = useState(0)
   const [horarioAtual, setHorarioAtual] = useState('07:30')
   const [ingredientesTemp, setIngredientesTemp] = useState<Ingrediente[]>([])
-  const [receitaObsTemp, setReceitaObsTemp] = useState('')
 
   // Formulário de Alimento Principal
   const [nomeAlimento, setNomeAlimento] = useState('')
@@ -119,7 +118,6 @@ export default function Home() {
     const etapa = ETAPAS_REFEICOES[idxEtapa]
     setHorarioAtual(etapa.horarioPadrao)
     setIngredientesTemp([])
-    setReceitaObsTemp('')
     resetarFormIngrediente()
   }
 
@@ -207,7 +205,7 @@ export default function Home() {
 
     setIngredientesTemp([...ingredientesTemp, ...novosIngredientes])
     resetarFormIngrediente()
-    alert('Item(ns) adicionado(s) à refeição com sucesso!')
+    alert('Item(ns) adicionado(s) à lista desta refeição!')
   }
 
   const cadastrarEAvancar = async () => {
@@ -216,7 +214,7 @@ export default function Home() {
 
     let listaFinalIngredientes = [...ingredientesTemp]
     
-    // Coleta dados se o usuário preencheu campos mas não clicou no botão secundário
+    // Processa os campos que estão preenchidos na tela no momento do clique
     if (nomeAlimento.trim() || verdurasSelecionadas.length > 0 || outraVerdura.trim() || (temProteina && nomeProteina.trim())) {
       if (nomeAlimento.trim()) {
         listaFinalIngredientes.push({
@@ -269,25 +267,27 @@ export default function Home() {
     const novaRefeicao: Refeicao = {
       horario: horarioAtual,
       nome: etapa.titulo,
-      ingredientes: listaFinalIngredientes,
-      receitaOuObs: receitaObsTemp.trim() ? receitaObsTemp : undefined
+      ingredientes: listaFinalIngredientes
     }
 
-    const listaAtualizada = [...refeicoes, novaRefeicao]
+    // Filtra para substituir qualquer cadastro anterior da mesma refeição (evita duplicação)
+    const refeicoesSemDuplicar = refeicoes.filter(ref => ref.nome !== etapa.titulo)
+    const listaAtualizada = [...refeicoesSemDuplicar, novaRefeicao]
+
     setRefeicoes(listaAtualizada)
     await salvarDietaNoBanco(user.id, diaAtualKey, listaAtualizada)
 
-    // Avança automaticamente para a próxima refeição
+    // Avança estritamente para a próxima refeição do dia
     if (etapaIndice + 1 < ETAPAS_REFEICOES.length) {
       const proximaEtapa = etapaIndice + 1
       setEtapaIndice(proximaEtapa)
       resetarRefeicaoTemp(proximaEtapa)
     } else {
-      // Se concluiu todas as refeições do dia, avança para o próximo dia
+      // Se concluiu todas as 6 refeições do dia, avança para o próximo dia
       if (diaIndiceWizard + 1 < DIAS_SEMANA.length) {
         const proximoDiaIdx = diaIndiceWizard + 1
         const proximoDiaNome = DIAS_SEMANA[proximoDiaIdx].nome
-        alert(`🎉 Refeicios de ${DIAS_SEMANA[diaIndiceWizard].nome} salvas! Iniciando ${proximoDiaNome}.`)
+        alert(`🎉 Refeições de ${DIAS_SEMANA[diaIndiceWizard].nome} salvas com sucesso! Iniciando ${proximoDiaNome}.`)
         
         setDiaIndiceWizard(proximoDiaIdx)
         setDiaSelecionado(DIAS_SEMANA[proximoDiaIdx].valor)
@@ -400,11 +400,6 @@ export default function Home() {
                       • <strong>{ing.nome}</strong> {ing.gramas && `(${ing.gramas})`}
                     </div>
                   ))}
-                  {ref.receitaOuObs && (
-                    <small style={{ display: 'block', marginTop: '2px', fontStyle: 'italic', color: '#3b82f6' }}>
-                      Obs: {ref.receitaOuObs}
-                    </small>
-                  )}
                 </div>
               ))
             )}
@@ -490,7 +485,7 @@ export default function Home() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '10px' }}>
               <input
                 type="text"
-                placeholder="Qual alimento? (ex: Arroz, Feijão, Pão)"
+                placeholder="Qual alimento? (ex: Arroz, Feijão, Batata doce)"
                 value={nomeAlimento}
                 onChange={e => setNomeAlimento(e.target.value)}
                 style={inputStyle}
@@ -543,7 +538,7 @@ export default function Home() {
               )}
             </div>
 
-            {/* VERDURAS E HORTALIÇAS (MARCAÇÃO DIRETA) */}
+            {/* VERDURAS E HORTALIÇAS */}
             <div style={{ marginTop: '12px', borderTop: '1px dashed #d1d5db', paddingTop: '10px' }}>
               <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#000000', display: 'block' }}>Possui Verdura / Hortaliça nesta refeição?</label>
               <div style={{ display: 'flex', gap: '10px', marginTop: '6px' }}>
@@ -626,17 +621,6 @@ export default function Home() {
             </button>
           </div>
 
-          <div style={{ marginBottom: '14px' }}>
-            <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#000000' }}>Receita Culinária ou Observações (Opcional):</label>
-            <textarea
-              placeholder="Ex: Modo de preparo..."
-              value={receitaObsTemp}
-              onChange={e => setReceitaObsTemp(e.target.value)}
-              rows={3}
-              style={{ ...inputStyle, width: '100%', marginTop: '4px' }}
-            />
-          </div>
-
           <div style={{ background: '#f3f4f6', padding: '12px', borderRadius: '8px', border: '1px solid #d1d5db', textAlign: 'center' }}>
             <button
               onClick={cadastrarEAvancar}
@@ -695,13 +679,6 @@ export default function Home() {
                   </div>
                 ))}
               </div>
-
-              {ref.receitaOuObs && (
-                <div style={{ marginTop: '10px', background: '#fffbe3', padding: '8px 12px', borderRadius: '6px', border: '1px solid #fef08a', fontSize: '12px', color: '#000000' }}>
-                  <strong>Observações / Receita:</strong>
-                  <p style={{ margin: '4px 0 0 0', whiteSpace: 'pre-line', color: '#000000' }}>{ref.receitaOuObs}</p>
-                </div>
-              )}
             </div>
           ))
         )}
