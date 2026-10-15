@@ -4,8 +4,8 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 
-type Substituicao = { nome: string; quantidade: string; gramas?: string }
-type Ingrediente = { nome: string; quantidade: string; gramas?: string; substituicoes: Substituicao[] }
+type Substituicao = { nome: string; gramas: string }
+type Ingrediente = { nome: string; gramas: string; substituicoes: Substituicao[] }
 type Refeicao = { horario: string; nome: string; opcaoRotulo?: string; ingredientes: Ingrediente[]; receitaOuObs?: string }
 
 const DIAS_SEMANA = [
@@ -42,24 +42,21 @@ export default function Home() {
   const [ingredientesTemp, setIngredientesTemp] = useState<Ingrediente[]>([])
   const [receitaObsTemp, setReceitaObsTemp] = useState('')
 
-  // Formulário do Ingrediente Atual
+  // Formulário do Ingrediente Atual (Apenas Gramas)
   const [nomeAlimento, setNomeAlimento] = useState('')
-  const [qtdAlimento, setQtdAlimento] = useState('')
   const [gramasAlimento, setGramasAlimento] = useState('')
+
   const [temSubstituicao, setTemSubstituicao] = useState<boolean | null>(null)
   const [substituicoesTemp, setSubstituicoesTemp] = useState<Substituicao[]>([])
   const [nomeSub, setNomeSub] = useState('')
-  const [qtdSub, setQtdSub] = useState('')
   const [gramasSub, setGramasSub] = useState('')
 
-  // Perguntas Extras
+  // Perguntas Extras (Fruta / Aveia)
   const [perguntaFruta, setPerguntaFruta] = useState<boolean | null>(null)
   const [nomeFruta, setNomeFruta] = useState('')
-  const [qtdFruta, setQtdFruta] = useState('')
   const [gramasFruta, setGramasFruta] = useState('')
 
   const [perguntaAveia, setPerguntaAveia] = useState<boolean | null>(null)
-  const [qtdAveia, setQtdAveia] = useState('')
   const [gramasAveia, setGramasAveia] = useState('')
 
   useEffect(() => {
@@ -120,35 +117,31 @@ export default function Home() {
 
   const resetarFormIngrediente = () => {
     setNomeAlimento('')
-    setQtdAlimento('')
     setGramasAlimento('')
     setTemSubstituicao(null)
     setSubstituicoesTemp([])
     setNomeSub('')
-    setQtdSub('')
     setGramasSub('')
     setPerguntaFruta(null)
     setNomeFruta('')
-    setQtdFruta('')
     setGramasFruta('')
     setPerguntaAveia(null)
-    setQtdAveia('')
     setGramasAveia('')
   }
 
-  const formatarQtdEGramas = (qtd: string, gramas?: string) => {
-    const gTexto = gramas ? `(${gramas.replace(/g$/i, '')}g)` : ''
-    return `${qtd} ${gTexto}`.trim()
+  const formatarGramas = (valor: string) => {
+    if (!valor.trim()) return ''
+    const limpo = valor.replace(/g$/i, '').trim()
+    return `${limpo}g`
   }
 
   const adicionarSubstituicaoLista = () => {
     if (!nomeSub.trim()) return
     setSubstituicoesTemp([...substituicoesTemp, { 
       nome: nomeSub, 
-      quantidade: formatarQtdEGramas(qtdSub, gramasSub)
+      gramas: formatarGramas(gramasSub)
     }])
     setNomeSub('')
-    setQtdSub('')
     setGramasSub('')
   }
 
@@ -160,7 +153,7 @@ export default function Home() {
 
     const novoIng: Ingrediente = {
       nome: nomeAlimento,
-      quantidade: formatarQtdEGramas(qtdAlimento, gramasAlimento),
+      gramas: formatarGramas(gramasAlimento),
       substituicoes: [...substituicoesTemp]
     }
 
@@ -169,16 +162,16 @@ export default function Home() {
     if (perguntaFruta && nomeFruta) {
       novosIngredientes.push({
         nome: nomeFruta,
-        quantidade: formatarQtdEGramas(qtdFruta, gramasFruta),
+        gramas: formatarGramas(gramasFruta),
         substituicoes: []
       })
     }
 
-    if (perguntaAveia && (qtdAveia || gramasAveia)) {
+    if (perguntaAveia && gramasAveia) {
       novosIngredientes.push({
         nome: 'Aveia em flocos finos',
-        quantidade: formatarQtdEGramas(qtdAveia, gramasAveia),
-        substituicoes: [{ nome: 'Psyllium', quantidade: '1 Colher(es) de sopa (10g)' }]
+        gramas: formatarGramas(gramasAveia),
+        substituicoes: [{ nome: 'Psyllium', gramas: '10g' }]
       })
     }
 
@@ -231,14 +224,25 @@ export default function Home() {
     }).from(elemento).save()
   }
 
+  // Estilo padrão para inputs com texto preto forte
+  const inputStyle = {
+    padding: '10px',
+    borderRadius: '6px',
+    border: '1.5px solid #4b5563',
+    fontSize: '14px',
+    color: '#000000',
+    backgroundColor: '#ffffff',
+    fontWeight: '500' as const
+  }
+
   return (
-    <div style={{ maxWidth: '600px', margin: '0 auto', padding: '14px', fontFamily: 'system-ui, -apple-system, sans-serif', backgroundColor: '#f3f4f6', minHeight: '100vh' }}>
+    <div style={{ maxWidth: '600px', margin: '0 auto', padding: '14px', fontFamily: 'system-ui, -apple-system, sans-serif', backgroundColor: '#f3f4f6', minHeight: '100vh', color: '#000000' }}>
       
       {/* Cabeçalho */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', background: '#fff', padding: '12px 16px', borderRadius: '10px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
         <div>
-          <h1 style={{ fontSize: '18px', margin: 0, fontWeight: 'bold', color: '#111827' }}>🥗 Minha Dieta</h1>
-          <small style={{ color: '#6b7280', fontSize: '12px' }}>{usuarioEmail}</small>
+          <h1 style={{ fontSize: '18px', margin: 0, fontWeight: 'bold', color: '#000000' }}>🥗 Minha Dieta</h1>
+          <small style={{ color: '#374151', fontSize: '12px', fontWeight: 'bold' }}>{usuarioEmail}</small>
         </div>
         <button
           onClick={async () => { await supabase.auth.signOut(); router.push('/login') }}
@@ -250,7 +254,7 @@ export default function Home() {
 
       {/* Seleção de Dia */}
       <div style={{ background: '#fff', padding: '12px', borderRadius: '10px', marginBottom: '14px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
-        <label style={{ display: 'block', fontWeight: 'bold', fontSize: '13px', marginBottom: '6px', color: '#374151' }}>
+        <label style={{ display: 'block', fontWeight: 'bold', fontSize: '13px', marginBottom: '6px', color: '#000000' }}>
           Qual dia da semana deseja visualizar / cadastrar?
         </label>
         <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '4px' }}>
@@ -265,7 +269,7 @@ export default function Home() {
                 fontWeight: 'bold',
                 fontSize: '12px',
                 background: diaSelecionado === d.valor ? '#047857' : '#e5e7eb',
-                color: diaSelecionado === d.valor ? '#fff' : '#374151',
+                color: diaSelecionado === d.valor ? '#ffffff' : '#000000',
                 whiteSpace: 'nowrap',
                 cursor: 'pointer'
               }}
@@ -284,7 +288,7 @@ export default function Home() {
               <span style={{ fontSize: '11px', textTransform: 'uppercase', fontWeight: 'bold', color: '#047857' }}>
                 Etapa {etapaIndice + 1} de {ETAPAS_REFEICOES.length}
               </span>
-              <h2 style={{ margin: 0, fontSize: '17px', color: '#111827' }}>
+              <h2 style={{ margin: 0, fontSize: '17px', color: '#000000', fontWeight: 'bold' }}>
                 CADASTRO: {ETAPAS_REFEICOES[etapaIndice].titulo.toUpperCase()} {opcaoNumero > 1 ? `(OPÇÃO ${opcaoNumero})` : ''}
               </h2>
             </div>
@@ -297,22 +301,22 @@ export default function Home() {
           </div>
 
           <div style={{ marginBottom: '12px' }}>
-            <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#4b5563' }}>Horário da Refeição:</label>
+            <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#000000' }}>Horário da Refeição:</label>
             <input
               type="time"
               value={horarioAtual}
               onChange={e => setHorarioAtual(e.target.value)}
-              style={{ marginLeft: '8px', padding: '4px 8px', borderRadius: '6px', border: '1px solid #d1d5db' }}
+              style={{ ...inputStyle, marginLeft: '8px', padding: '4px 8px' }}
             />
           </div>
 
           {ingredientesTemp.length > 0 && (
             <div style={{ background: '#f0fdf4', padding: '10px', borderRadius: '8px', marginBottom: '14px', border: '1px solid #bbf7d0' }}>
               <strong style={{ fontSize: '12px', color: '#166534' }}>Itens cadastrados nesta opção:</strong>
-              <ul style={{ margin: '6px 0 0 18px', padding: 0, fontSize: '13px', color: '#15803d' }}>
+              <ul style={{ margin: '6px 0 0 18px', padding: 0, fontSize: '13px', color: '#000000', fontWeight: '500' }}>
                 {ingredientesTemp.map((item, idx) => (
                   <li key={idx}>
-                    <strong>{item.nome}</strong> {item.quantidade}
+                    <strong>{item.nome}</strong> {item.gramas && `- ${item.gramas}`}
                     {item.substituicoes.length > 0 && ` (${item.substituicoes.length} substituição(ões))`}
                   </li>
                 ))}
@@ -320,84 +324,66 @@ export default function Home() {
             </div>
           )}
 
-          {/* CAMPOS DO ITEM COM CAMPO DE GRAMAS SEPARADO */}
-          <div style={{ background: '#f9fafb', padding: '12px', borderRadius: '8px', border: '1px solid #e5e7eb', marginBottom: '12px' }}>
-            <h4 style={{ margin: '0 0 10px 0', fontSize: '14px', color: '#1f2937' }}>Adicionar Item / Alimento:</h4>
+          {/* FORMULÁRIO DO ITEM (EXCLUSIVO GRAMAS) */}
+          <div style={{ background: '#f9fafb', padding: '12px', borderRadius: '8px', border: '1px solid #d1d5db', marginBottom: '12px' }}>
+            <h4 style={{ margin: '0 0 10px 0', fontSize: '14px', color: '#000000', fontWeight: 'bold' }}>Adicionar Item / Alimento:</h4>
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '10px' }}>
               <input
                 type="text"
-                placeholder="Qual opção / alimento? (ex: Pão de forma integral)"
+                placeholder="Qual alimento? (ex: Peito de frango grelhado)"
                 value={nomeAlimento}
                 onChange={e => setNomeAlimento(e.target.value)}
-                style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #d1d5db', fontSize: '13px' }}
+                style={inputStyle}
               />
-              <div style={{ display: 'flex', gap: '6px' }}>
-                <input
-                  type="text"
-                  placeholder="Medida? (ex: 2 Fatia(s))"
-                  value={qtdAlimento}
-                  onChange={e => setQtdAlimento(e.target.value)}
-                  style={{ flex: 2, padding: '8px', borderRadius: '6px', border: '1px solid #d1d5db', fontSize: '13px' }}
-                />
-                <input
-                  type="text"
-                  placeholder="Gramas? (ex: 50g)"
-                  value={gramasAlimento}
-                  onChange={e => setGramasAlimento(e.target.value)}
-                  style={{ flex: 1, padding: '8px', borderRadius: '6px', border: '1px solid #d1d5db', fontSize: '13px' }}
-                />
-              </div>
+              <input
+                type="text"
+                placeholder="Quantidade em gramas? (ex: 100g)"
+                value={gramasAlimento}
+                onChange={e => setGramasAlimento(e.target.value)}
+                style={inputStyle}
+              />
             </div>
 
             {/* SUBSTITUIÇÕES */}
             <div style={{ marginTop: '10px', borderTop: '1px dashed #d1d5db', paddingTop: '10px' }}>
-              <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#374151' }}>Possui Substituição para este item?</label>
-              <div style={{ display: 'flex', gap: '10px', marginTop: '4px' }}>
+              <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#000000' }}>Possui Substituição para este item?</label>
+              <div style={{ display: 'flex', gap: '10px', marginTop: '6px' }}>
                 <button
                   onClick={() => setTemSubstituicao(true)}
-                  style={{ padding: '6px 14px', borderRadius: '6px', border: 'none', background: temSubstituicao === true ? '#047857' : '#e5e7eb', color: temSubstituicao === true ? '#fff' : '#374151', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}
+                  style={{ padding: '6px 14px', borderRadius: '6px', border: 'none', background: temSubstituicao === true ? '#047857' : '#e5e7eb', color: temSubstituicao === true ? '#fff' : '#000', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}
                 >
                   Sim
                 </button>
                 <button
                   onClick={() => { setTemSubstituicao(false); setSubstituicoesTemp([]) }}
-                  style={{ padding: '6px 14px', borderRadius: '6px', border: 'none', background: temSubstituicao === false ? '#ef4444' : '#e5e7eb', color: temSubstituicao === false ? '#fff' : '#374151', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}
+                  style={{ padding: '6px 14px', borderRadius: '6px', border: 'none', background: temSubstituicao === false ? '#ef4444' : '#e5e7eb', color: temSubstituicao === false ? '#fff' : '#000', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}
                 >
                   Não
                 </button>
               </div>
 
               {temSubstituicao && (
-                <div style={{ marginTop: '10px', background: '#fff', padding: '10px', borderRadius: '6px', border: '1px solid #e5e7eb' }}>
+                <div style={{ marginTop: '10px', background: '#fff', padding: '10px', borderRadius: '6px', border: '1px solid #d1d5db' }}>
                   <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#2563eb' }}>Cadastrar Substituição:</span>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '6px' }}>
                     <input
                       type="text"
-                      placeholder="Qual substituição? (ex: Cuscuz de milho)"
+                      placeholder="Qual substituição? (ex: Carne moída)"
                       value={nomeSub}
                       onChange={e => setNomeSub(e.target.value)}
-                      style={{ padding: '6px', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '12px' }}
+                      style={inputStyle}
                     />
-                    <div style={{ display: 'flex', gap: '6px' }}>
-                      <input
-                        type="text"
-                        placeholder="Medida? (ex: 1 Pedaço)"
-                        value={qtdSub}
-                        onChange={e => setQtdSub(e.target.value)}
-                        style={{ flex: 2, padding: '6px', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '12px' }}
-                      />
-                      <input
-                        type="text"
-                        placeholder="Gramas? (ex: 135g)"
-                        value={gramasSub}
-                        onChange={e => setGramasSub(e.target.value)}
-                        style={{ flex: 1, padding: '6px', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '12px' }}
-                      />
-                    </div>
+                    <input
+                      type="text"
+                      placeholder="Quantidade em gramas? (ex: 80g)"
+                      value={gramasSub}
+                      onChange={e => setGramasSub(e.target.value)}
+                      style={inputStyle}
+                    />
                     <button
                       onClick={adicionarSubstituicaoLista}
-                      style={{ padding: '6px', background: '#2563eb', color: '#fff', border: 'none', borderRadius: '4px', fontSize: '12px', fontWeight: 'bold', cursor: 'pointer' }}
+                      style={{ padding: '8px', background: '#2563eb', color: '#fff', border: 'none', borderRadius: '4px', fontSize: '12px', fontWeight: 'bold', cursor: 'pointer' }}
                     >
                       + Adicionar esta opção de substituição
                     </button>
@@ -405,10 +391,10 @@ export default function Home() {
 
                   {substituicoesTemp.length > 0 && (
                     <div style={{ marginTop: '8px' }}>
-                      <small style={{ fontWeight: 'bold', color: '#4b5563' }}>Substituições adicionadas:</small>
-                      <ul style={{ margin: '4px 0 0 16px', padding: 0, fontSize: '11px', color: '#4b5563' }}>
+                      <small style={{ fontWeight: 'bold', color: '#000000' }}>Substituições adicionadas:</small>
+                      <ul style={{ margin: '4px 0 0 16px', padding: 0, fontSize: '12px', color: '#000000' }}>
                         {substituicoesTemp.map((s, i) => (
-                          <li key={i}>{s.nome} - {s.quantidade}</li>
+                          <li key={i}>{s.nome} - {s.gramas}</li>
                         ))}
                       </ul>
                     </div>
@@ -416,6 +402,34 @@ export default function Home() {
                 </div>
               )}
             </div>
+
+            {/* PERGUNTAS DE FRUTA E AVEIA (SE FOR CAFÉ DA MANHÃ) */}
+            {etapaIndice === 0 && (
+              <div style={{ marginTop: '12px', borderTop: '1px dashed #d1d5db', paddingTop: '10px' }}>
+                <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#000000', display: 'block' }}>Deseja cadastrar alguma Fruta?</label>
+                <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
+                  <button onClick={() => setPerguntaFruta(true)} style={{ padding: '4px 10px', fontSize: '11px', borderRadius: '4px', border: 'none', background: perguntaFruta ? '#047857' : '#e5e7eb', color: perguntaFruta ? '#fff' : '#000', fontWeight: 'bold' }}>Sim</button>
+                  <button onClick={() => setPerguntaFruta(false)} style={{ padding: '4px 10px', fontSize: '11px', borderRadius: '4px', border: 'none', background: perguntaFruta === false ? '#ef4444' : '#e5e7eb', color: perguntaFruta === false ? '#fff' : '#000', fontWeight: 'bold' }}>Não</button>
+                </div>
+
+                {perguntaFruta && (
+                  <div style={{ display: 'flex', gap: '6px', marginTop: '6px' }}>
+                    <input placeholder="Qual fruta? (ex: Mamão)" value={nomeFruta} onChange={e => setNomeFruta(e.target.value)} style={{ ...inputStyle, flex: 1 }} />
+                    <input placeholder="Gramas? (ex: 170g)" value={gramasFruta} onChange={e => setGramasFruta(e.target.value)} style={{ ...inputStyle, flex: 1 }} />
+                  </div>
+                )}
+
+                <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#000000', display: 'block', marginTop: '10px' }}>Possui Aveia?</label>
+                <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
+                  <button onClick={() => setPerguntaAveia(true)} style={{ padding: '4px 10px', fontSize: '11px', borderRadius: '4px', border: 'none', background: perguntaAveia ? '#047857' : '#e5e7eb', color: perguntaAveia ? '#fff' : '#000', fontWeight: 'bold' }}>Sim</button>
+                  <button onClick={() => setPerguntaAveia(false)} style={{ padding: '4px 10px', fontSize: '11px', borderRadius: '4px', border: 'none', background: perguntaAveia === false ? '#ef4444' : '#e5e7eb', color: perguntaAveia === false ? '#fff' : '#000', fontWeight: 'bold' }}>Não</button>
+                </div>
+
+                {perguntaAveia && (
+                  <input placeholder="Gramas da aveia? (ex: 15g)" value={gramasAveia} onChange={e => setGramasAveia(e.target.value)} style={{ ...inputStyle, width: '100%', marginTop: '6px' }} />
+                )}
+              </div>
+            )}
 
             <button
               onClick={confirmarIngrediente}
@@ -426,18 +440,18 @@ export default function Home() {
           </div>
 
           <div style={{ marginBottom: '14px' }}>
-            <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#374151' }}>Receita Culinária ou Observações desta Refeição (Opcional):</label>
+            <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#000000' }}>Receita Culinária ou Observações desta Refeição (Opcional):</label>
             <textarea
-              placeholder="Ex: Bolo de caneca - Modo de preparo: 1) Misture tudo... 2) Micro-ondas por 2 min."
+              placeholder="Ex: Bolo de caneca - Modo de preparo..."
               value={receitaObsTemp}
               onChange={e => setReceitaObsTemp(e.target.value)}
               rows={3}
-              style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #d1d5db', fontSize: '12px', marginTop: '4px' }}
+              style={{ ...inputStyle, width: '100%', marginTop: '4px' }}
             />
           </div>
 
           <div style={{ background: '#f3f4f6', padding: '12px', borderRadius: '8px', border: '1px solid #d1d5db', textAlign: 'center' }}>
-            <p style={{ margin: '0 0 10px 0', fontWeight: 'bold', fontSize: '13px', color: '#1f2937' }}>
+            <p style={{ margin: '0 0 10px 0', fontWeight: 'bold', fontSize: '13px', color: '#000000' }}>
               Deseja cadastrar OUTRA OPÇÃO para o {ETAPAS_REFEICOES[etapaIndice].titulo}?
             </p>
             <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
@@ -467,21 +481,21 @@ export default function Home() {
         </button>
       )}
 
-      {/* EXIBIÇÃO DA DIETA */}
+      {/* EXIBIÇÃO DA DIETA COM TEXTO PRETO E PESO EM GRAMAS */}
       <div id="conteudo-dieta" style={{ background: '#fff', padding: '16px', borderRadius: '10px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
-        <h2 style={{ fontSize: '18px', color: '#047857', borderBottom: '2px solid #047857', paddingBottom: '6px', marginTop: 0 }}>
+        <h2 style={{ fontSize: '18px', color: '#047857', borderBottom: '2px solid #047857', paddingBottom: '6px', marginTop: 0, fontWeight: 'bold' }}>
           Dieta - {DIAS_SEMANA.find(d => d.valor === diaSelecionado)?.nome}
         </h2>
 
         {refeicoes.length === 0 ? (
-          <p style={{ color: '#9ca3af', fontSize: '14px', textAlign: 'center', margin: '30px 0' }}>
+          <p style={{ color: '#4b5563', fontSize: '14px', textAlign: 'center', margin: '30px 0', fontWeight: '500' }}>
             Nenhuma dieta cadastrada para este dia ainda.
           </p>
         ) : (
           refeicoes.map((ref, iRef) => (
-            <div key={iRef} style={{ marginBottom: '20px', borderBottom: '1px solid #f3f4f6', paddingBottom: '12px' }}>
+            <div key={iRef} style={{ marginBottom: '20px', borderBottom: '1px solid #e5e7eb', paddingBottom: '12px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h3 style={{ fontSize: '15px', color: '#111827', margin: '0 0 6px 0', fontWeight: 'bold' }}>
+                <h3 style={{ fontSize: '15px', color: '#000000', margin: '0 0 6px 0', fontWeight: 'bold' }}>
                   {ref.horario} - {ref.nome}
                 </h3>
                 <button
@@ -492,30 +506,30 @@ export default function Home() {
                       salvarDietaNoBanco(filtradas)
                     }
                   }}
-                  style={{ background: 'none', border: 'none', color: '#ef4444', fontSize: '12px', cursor: 'pointer' }}
+                  style={{ background: 'none', border: 'none', color: '#ef4444', fontSize: '12px', fontWeight: 'bold', cursor: 'pointer' }}
                 >
                   Excluir
                 </button>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', fontSize: '13px', color: '#374151' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', fontSize: '13px', color: '#000000', fontWeight: '500' }}>
                 {ref.ingredientes.map((ing, iIng) => (
                   <div key={iIng}>
-                    • <strong>{ing.nome}</strong> {ing.quantidade}
+                    • <strong>{ing.nome}</strong> {ing.gramas && `(${ing.gramas})`}
                   </div>
                 ))}
               </div>
 
               {ref.ingredientes.map((ing, iIng) => (
                 ing.substituicoes.length > 0 && (
-                  <div key={iIng} style={{ marginTop: '8px', fontSize: '12px', color: '#4b5563', paddingLeft: '8px', borderLeft: '2px solid #cbd5e1' }}>
-                    <span style={{ fontWeight: 'bold', color: '#1f2937' }}>
+                  <div key={iIng} style={{ marginTop: '8px', fontSize: '12px', color: '#000000', paddingLeft: '8px', borderLeft: '2px solid #9ca3af' }}>
+                    <span style={{ fontWeight: 'bold', color: '#000000' }}>
                       - Opções de substituição para {ing.nome}:
                     </span>
-                    <p style={{ margin: '2px 0 0 0', fontStyle: 'italic' }}>
+                    <p style={{ margin: '2px 0 0 0', fontStyle: 'italic', color: '#000000' }}>
                       {ing.substituicoes.map((sub, iSub) => (
                         <span key={iSub}>
-                          {sub.nome} - {sub.quantidade}
+                          {sub.nome} {sub.gramas && `(${sub.gramas})`}
                           {iSub < ing.substituicoes.length - 1 ? ' - ou - ' : ''}
                         </span>
                       ))}
@@ -525,9 +539,9 @@ export default function Home() {
               ))}
 
               {ref.receitaOuObs && (
-                <div style={{ marginTop: '10px', background: '#fffbe3', padding: '8px 12px', borderRadius: '6px', border: '1px solid #fef08a', fontSize: '12px', color: '#713f12' }}>
-                  <strong>Observações / Receita:</strong>
-                  <p style={{ margin: '4px 0 0 0', whiteSpace: 'pre-line' }}>{ref.receitaOuObs}</p>
+                <div style={{ marginTop: '10px', background: '#fffbe3', padding: '8px 12px', borderRadius: '6px', border: '1px solid #fef08a', fontSize: '12px', color: '#000000' }}>
+                  <strong style={{ color: '#000000' }}>Observações / Receita:</strong>
+                  <p style={{ margin: '4px 0 0 0', whiteSpace: 'pre-line', color: '#000000' }}>{ref.receitaOuObs}</p>
                 </div>
               )}
             </div>
