@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 
 type Ingrediente = { nome: string; gramas: string }
-type Refeicao = { horario: string; nome: string; opcaoRotulo?: string; ingredientes: Ingrediente[]; receitaOuObs?: string }
+type Refeicao = { horario: string; nome: string; ingredientes: Ingrediente[]; receitaOuObs?: string }
 
 const DIAS_SEMANA = [
   { valor: 'segunda', nome: 'Segunda-feira' },
@@ -34,19 +34,18 @@ export default function Home() {
   const [usuarioEmail, setUsuarioEmail] = useState('')
   const [modoWizard, setModoWizard] = useState(false)
 
-  // Estado da Consulta Rápida por Refeição
+  // Consulta Rápida por Refeição
   const [diaConsulta, setDiaConsulta] = useState('segunda')
   const [refeicaoConsulta, setRefeicaoConsulta] = useState('cafe')
 
   // Estado do Assistente (Wizard)
   const [diaIndiceWizard, setDiaIndiceWizard] = useState(0)
   const [etapaIndice, setEtapaIndice] = useState(0)
-  const [opcaoNumero, setOpcaoNumero] = useState(1)
   const [horarioAtual, setHorarioAtual] = useState('07:30')
   const [ingredientesTemp, setIngredientesTemp] = useState<Ingrediente[]>([])
   const [receitaObsTemp, setReceitaObsTemp] = useState('')
 
-  // Formulário de Alimento
+  // Formulário de Alimento Principal
   const [nomeAlimento, setNomeAlimento] = useState('')
   const [gramasAlimento, setGramasAlimento] = useState('')
 
@@ -106,13 +105,12 @@ export default function Home() {
     setDiaIndiceWizard(0)
     setDiaSelecionado(DIAS_SEMANA[0].valor)
     setEtapaIndice(0)
-    resetarRefeicaoTemp(0, 1)
+    resetarRefeicaoTemp(0)
   }
 
-  const resetarRefeicaoTemp = (idxEtapa: number, numOpcao: number) => {
+  const resetarRefeicaoTemp = (idxEtapa: number) => {
     const etapa = ETAPAS_REFEICOES[idxEtapa]
     setHorarioAtual(etapa.horarioPadrao)
-    setOpcaoNumero(numOpcao)
     setIngredientesTemp([])
     setReceitaObsTemp('')
     resetarFormIngrediente()
@@ -131,10 +129,11 @@ export default function Home() {
     setGramasAveia('')
   }
 
-  const formatarGramas = (valor: string) => {
-    if (!valor.trim()) return ''
-    const limpo = valor.replace(/g$/i, '').trim()
-    return `${limpo}g`
+  // Função para garantir que a quantidade termine sempre com 'g'
+  const formatarGramaEntrada = (valor: string) => {
+    if (!valor) return ''
+    const apenasNumeros = valor.replace(/[^0-9.,]/g, '')
+    return apenasNumeros ? `${apenasNumeros}g` : ''
   }
 
   const confirmarIngrediente = () => {
@@ -146,28 +145,28 @@ export default function Home() {
     const novosIngredientes: Ingrediente[] = [
       {
         nome: nomeAlimento,
-        gramas: formatarGramas(gramasAlimento)
+        gramas: formatarGramaEntrada(gramasAlimento)
       }
     ]
 
     if (temProteina && nomeProteina.trim()) {
       novosIngredientes.push({
         nome: `Proteína: ${nomeProteina}`,
-        gramas: formatarGramas(gramasProteina)
+        gramas: formatarGramaEntrada(gramasProteina)
       })
     }
 
     if (perguntaFruta && nomeFruta.trim()) {
       novosIngredientes.push({
         nome: `Fruta: ${nomeFruta}`,
-        gramas: formatarGramas(gramasFruta)
+        gramas: formatarGramaEntrada(gramasFruta)
       })
     }
 
     if (perguntaAveia && gramasAveia.trim()) {
       novosIngredientes.push({
         nome: 'Aveia em flocos finos',
-        gramas: formatarGramas(gramasAveia)
+        gramas: formatarGramaEntrada(gramasAveia)
       })
     }
 
@@ -176,18 +175,16 @@ export default function Home() {
     alert('Item(ns) adicionado(s) com sucesso à refeição!')
   }
 
-  const finalizarOpcaoRefeicao = async (desejaOutraOpcao: boolean) => {
+  const avançarParaProximaRefeicao = async () => {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
 
     const diaAtualKey = DIAS_SEMANA[diaIndiceWizard].valor
     const etapa = ETAPAS_REFEICOES[etapaIndice]
-    const rotuloOpcao = opcaoNumero > 1 ? ` (Opção ${opcaoNumero})` : ''
     
     const novaRefeicao: Refeicao = {
       horario: horarioAtual,
-      nome: `${etapa.titulo}${rotuloOpcao}`,
-      opcaoRotulo: rotuloOpcao,
+      nome: etapa.titulo,
       ingredientes: ingredientesTemp,
       receitaOuObs: receitaObsTemp.trim() ? receitaObsTemp : undefined
     }
@@ -196,30 +193,26 @@ export default function Home() {
     setRefeicoes(listaAtualizada)
     await salvarDietaNoBanco(user.id, diaAtualKey, listaAtualizada)
 
-    if (desejaOutraOpcao) {
-      resetarRefeicaoTemp(etapaIndice, opcaoNumero + 1)
+    // Avança diretamente para a próxima REFEIÇÃO
+    if (etapaIndice + 1 < ETAPAS_REFEICOES.length) {
+      const proximaEtapa = etapaIndice + 1
+      setEtapaIndice(proximaEtapa)
+      resetarRefeicaoTemp(proximaEtapa)
     } else {
-      // Avança para a próxima REFEIÇÃO do mesmo dia
-      if (etapaIndice + 1 < ETAPAS_REFEICOES.length) {
-        const proximaEtapa = etapaIndice + 1
-        setEtapaIndice(proximaEtapa)
-        resetarRefeicaoTemp(proximaEtapa, 1)
+      // Se concluiu todas as refeições do dia, passa para o PRÓXIMO DIA
+      if (diaIndiceWizard + 1 < DIAS_SEMANA.length) {
+        const proximoDiaIdx = diaIndiceWizard + 1
+        const proximoDiaNome = DIAS_SEMANA[proximoDiaIdx].nome
+        alert(`🎉 Dieta de ${DIAS_SEMANA[diaIndiceWizard].nome} concluída! Agora vamos cadastrar ${proximoDiaNome}.`)
+        
+        setDiaIndiceWizard(proximoDiaIdx)
+        setDiaSelecionado(DIAS_SEMANA[proximoDiaIdx].valor)
+        setEtapaIndice(0)
+        setRefeicoes([]) // Limpa para o novo dia
+        resetarRefeicaoTemp(0)
       } else {
-        // Concluiu todas as refeições do DIA ATUAL -> Pergunta para avançar para o PRÓXIMO DIA
-        if (diaIndiceWizard + 1 < DIAS_SEMANA.length) {
-          const proximoDiaIdx = diaIndiceWizard + 1
-          const proximoDiaNome = DIAS_SEMANA[proximoDiaIdx].nome
-          alert(`🎉 Dieta de ${DIAS_SEMANA[diaIndiceWizard].nome} concluída! Agora vamos cadastrar ${proximoDiaNome}.`)
-          
-          setDiaIndiceWizard(proximoDiaIdx)
-          setDiaSelecionado(DIAS_SEMANA[proximoDiaIdx].valor)
-          setEtapaIndice(0)
-          setRefeicoes([]) // Limpa para o novo dia
-          resetarRefeicaoTemp(0, 1)
-        } else {
-          alert('🎉 Parabéns! Toda a dieta da semana (Segunda a Domingo) foi cadastrada com sucesso!')
-          setModoWizard(false)
-        }
+        alert('🎉 Parabéns! Toda a dieta da semana (Segunda a Domingo) foi cadastrada com sucesso!')
+        setModoWizard(false)
       }
     }
   }
@@ -248,7 +241,6 @@ export default function Home() {
     fontWeight: '500' as const
   }
 
-  // Filtragem para Consulta Rápida por Refeição
   const refeicoesFiltradasConsulta = refeicoes.filter(ref => {
     const etapaAlvo = ETAPAS_REFEICOES.find(e => e.id === refeicaoConsulta)
     return etapaAlvo ? ref.nome.toLowerCase().includes(etapaAlvo.titulo.toLowerCase()) : false
@@ -271,7 +263,7 @@ export default function Home() {
         </button>
       </div>
 
-      {/* PAINEL DE CONSULTA RÁPIDA INDIVIDUAL */}
+      {/* CONSULTA RÁPIDA */}
       {!modoWizard && (
         <div style={{ background: '#fff', padding: '14px', borderRadius: '10px', marginBottom: '14px', border: '2px solid #2563eb', boxShadow: '0 2px 4px rgba(0,0,0,0.08)' }}>
           <h3 style={{ margin: '0 0 10px 0', fontSize: '15px', color: '#2563eb', fontWeight: 'bold' }}>
@@ -309,7 +301,6 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Resultado da Consulta Rápida */}
           <div style={{ background: '#eff6ff', padding: '10px', borderRadius: '8px', border: '1px solid #bfdbfe' }}>
             <strong style={{ fontSize: '13px', color: '#1e40af', display: 'block', marginBottom: '4px' }}>
               Resultado: {DIAS_SEMANA.find(d => d.valor === diaConsulta)?.nome} - {ETAPAS_REFEICOES.find(e => e.id === refeicaoConsulta)?.titulo}
@@ -320,7 +311,6 @@ export default function Home() {
             ) : (
               refeicoesFiltradasConsulta.map((ref, idx) => (
                 <div key={idx} style={{ marginTop: '6px', fontSize: '13px', color: '#000' }}>
-                  {ref.opcaoRotulo && <div style={{ fontWeight: 'bold', color: '#1d4ed8' }}>{ref.nome}</div>}
                   {ref.ingredientes.map((ing, iIng) => (
                     <div key={iIng}>
                       • <strong>{ing.nome}</strong> {ing.gramas && `(${ing.gramas})`}
@@ -338,7 +328,7 @@ export default function Home() {
         </div>
       )}
 
-      {/* SELEÇÃO DO DIA DA SEMANA (VISUALIZAÇÃO COMPLETA) */}
+      {/* SELEÇÃO DO DIA DA SEMANA */}
       <div style={{ background: '#fff', padding: '12px', borderRadius: '10px', marginBottom: '14px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
         <label style={{ display: 'block', fontWeight: 'bold', fontSize: '13px', marginBottom: '6px', color: '#000000' }}>
           Ver Dieta Completa do Dia:
@@ -366,7 +356,7 @@ export default function Home() {
         </div>
       </div>
 
-      {/* WIZARD DE CADASTRO CONTINUO (SEMANA TODA) */}
+      {/* WIZARD DE CADASTRO CONTINUO */}
       {modoWizard ? (
         <div style={{ background: '#fff', padding: '18px', borderRadius: '12px', border: '2px solid #047857', marginBottom: '16px', boxShadow: '0 4px 12px rgba(0,0,0,0.15)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e5e7eb', paddingBottom: '10px', marginBottom: '12px' }}>
@@ -375,7 +365,7 @@ export default function Home() {
                 {DIAS_SEMANA[diaIndiceWizard].nome} | Refeição {etapaIndice + 1} de {ETAPAS_REFEICOES.length}
               </span>
               <h2 style={{ margin: 0, fontSize: '17px', color: '#000000', fontWeight: 'bold' }}>
-                CADASTRO: {ETAPAS_REFEICOES[etapaIndice].titulo.toUpperCase()} {opcaoNumero > 1 ? `(OPÇÃO ${opcaoNumero})` : ''}
+                CADASTRANDO: {ETAPAS_REFEICOES[etapaIndice].titulo.toUpperCase()}
               </h2>
             </div>
             <button
@@ -398,7 +388,7 @@ export default function Home() {
 
           {ingredientesTemp.length > 0 && (
             <div style={{ background: '#f0fdf4', padding: '10px', borderRadius: '8px', marginBottom: '14px', border: '1px solid #bbf7d0' }}>
-              <strong style={{ fontSize: '12px', color: '#166534' }}>Itens adicionados nesta opção:</strong>
+              <strong style={{ fontSize: '12px', color: '#166534' }}>Itens cadastrados para {ETAPAS_REFEICOES[etapaIndice].titulo}:</strong>
               <ul style={{ margin: '6px 0 0 18px', padding: 0, fontSize: '13px', color: '#000000', fontWeight: '500' }}>
                 {ingredientesTemp.map((item, idx) => (
                   <li key={idx}>
@@ -409,9 +399,9 @@ export default function Home() {
             </div>
           )}
 
-          {/* ITEM PRINCIPAL */}
+          {/* ALIMENTO PRINCIPAL COM GRAMAS */}
           <div style={{ background: '#f9fafb', padding: '12px', borderRadius: '8px', border: '1px solid #d1d5db', marginBottom: '12px' }}>
-            <h4 style={{ margin: '0 0 10px 0', fontSize: '14px', color: '#000000', fontWeight: 'bold' }}>Adicionar Item Principal:</h4>
+            <h4 style={{ margin: '0 0 10px 0', fontSize: '14px', color: '#000000', fontWeight: 'bold' }}>Adicionar Item a {ETAPAS_REFEICOES[etapaIndice].titulo}:</h4>
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '10px' }}>
               <input
@@ -501,14 +491,14 @@ export default function Home() {
               onClick={confirmarIngrediente}
               style={{ width: '100%', marginTop: '12px', padding: '10px', background: '#047857', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 'bold', fontSize: '13px', cursor: 'pointer' }}
             >
-              + Confirmar e Salvar Item(ns) na Refeição
+              + Confirmar Item no {ETAPAS_REFEICOES[etapaIndice].titulo}
             </button>
           </div>
 
           <div style={{ marginBottom: '14px' }}>
             <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#000000' }}>Receita Culinária ou Observações (Opcional):</label>
             <textarea
-              placeholder="Ex: Bolo de caneca..."
+              placeholder="Ex: Modo de preparo..."
               value={receitaObsTemp}
               onChange={e => setReceitaObsTemp(e.target.value)}
               rows={3}
@@ -517,25 +507,13 @@ export default function Home() {
           </div>
 
           <div style={{ background: '#f3f4f6', padding: '12px', borderRadius: '8px', border: '1px solid #d1d5db', textAlign: 'center' }}>
-            <p style={{ margin: '0 0 10px 0', fontWeight: 'bold', fontSize: '13px', color: '#000000' }}>
-              Deseja cadastrar OUTRA OPÇÃO para o {ETAPAS_REFEICOES[etapaIndice].titulo}?
-            </p>
-            <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
-              <button
-                onClick={() => finalizarOpcaoRefeicao(true)}
-                disabled={ingredientesTemp.length === 0}
-                style={{ padding: '10px 16px', background: '#2563eb', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 'bold', fontSize: '13px', cursor: 'pointer', opacity: ingredientesTemp.length === 0 ? 0.5 : 1 }}
-              >
-                Sim, Cadastrar Opção {opcaoNumero + 1}
-              </button>
-              <button
-                onClick={() => finalizarOpcaoRefeicao(false)}
-                disabled={ingredientesTemp.length === 0}
-                style={{ padding: '10px 16px', background: '#047857', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 'bold', fontSize: '13px', cursor: 'pointer', opacity: ingredientesTemp.length === 0 ? 0.5 : 1 }}
-              >
-                Não, ir para a próxima etapa ➔
-              </button>
-            </div>
+            <button
+              onClick={avançarParaProximaRefeicao}
+              disabled={ingredientesTemp.length === 0}
+              style={{ width: '100%', padding: '12px', background: '#047857', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 'bold', fontSize: '14px', cursor: 'pointer', opacity: ingredientesTemp.length === 0 ? 0.5 : 1 }}
+            >
+              Concluir {ETAPAS_REFEICOES[etapaIndice].titulo} e Ir para o Próximo ➔
+            </button>
           </div>
         </div>
       ) : (
@@ -547,7 +525,7 @@ export default function Home() {
         </button>
       )}
 
-      {/* EXIBIÇÃO DA DIETA COMPLETA DO DIA */}
+      {/* EXIBIÇÃO DA DIETA COMPLETA */}
       <div id="conteudo-dieta" style={{ background: '#fff', padding: '16px', borderRadius: '10px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
         <h2 style={{ fontSize: '18px', color: '#047857', borderBottom: '2px solid #047857', paddingBottom: '6px', marginTop: 0, fontWeight: 'bold' }}>
           Dieta Completa - {DIAS_SEMANA.find(d => d.valor === diaSelecionado)?.nome}
