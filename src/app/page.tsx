@@ -1,19 +1,3 @@
-Aqui está o código atualizado com o fluxo específico solicitado para o Almoço (e para as refeições em geral):
-O que mudou:
-
-    Pergunta de Quantidade de Porções Primeiro: Antes de pedir os alimentos principais, o sistema pergunta "Quantidade de porções?" (ex: 2).
-
-    Cadastro Sequencial das Porções com Gramagem: Em seguida, insere os alimentos com seus respectivos pesos em gramas (ex: Arroz com 100g e Feijão com 50g).
-
-    Fluxo de Proteínas e Verduras/Hortaliças: Mantidas as perguntas de confirmação (Possui proteína? / Possui verdura/hortaliça?).
-
-    Sem Aveia no Almoço + Pergunta de Fruta Ativa: A opção de Aveia foi removida do Almoço. Em seu lugar, foi adicionada a opção "Deseja cadastrar alguma fruta?" caso queira registrar uma fruta na refeição/sobremesa.
-
-Código Atualizado (src/app/page.tsx)
-
-Substitua todo o conteúdo do seu arquivo src/app/page.tsx no VS Code por este código:
-TypeScript
-
 'use client'
 
 import { useState, useEffect } from 'react'
