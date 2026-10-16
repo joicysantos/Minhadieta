@@ -44,10 +44,9 @@ export default function Home() {
   const [diaIndiceWizard, setDiaIndiceWizard] = useState(0)
   const [etapaIndice, setEtapaIndice] = useState(0)
   const [horarioAtual, setHorarioAtual] = useState('07:30')
-  const [ingredientesTemp, setIngredientesTemp] = useState<Ingrediente[]>([])
 
   // Quantidade de Porções e Lista Dinâmica de Alimentos
-  const [qtdPorcoes, setQtdPorcoes] = useState<number>(1)
+  const [qtdPorcoesStr, setQtdPorcoesStr] = useState<string>('1')
   const [itensPorcoes, setItensPorcoes] = useState<{ nome: string; gramas: string }[]>([
     { nome: '', gramas: '' }
   ])
@@ -116,8 +115,7 @@ export default function Home() {
   const resetarRefeicaoTemp = (idxEtapa: number) => {
     const etapa = ETAPAS_REFEICOES[idxEtapa]
     setHorarioAtual(etapa.horarioPadrao)
-    setIngredientesTemp([])
-    setQtdPorcoes(1)
+    setQtdPorcoesStr('1')
     setItensPorcoes([{ nome: '', gramas: '' }])
     resetarFormIngrediente()
   }
@@ -136,22 +134,22 @@ export default function Home() {
     setGramasFruta('')
   }
 
-  const handleQtdPorcoesChange = (valorStr: string) => {
-    const num = parseInt(valorStr) || 1
-    const qtdFinal = Math.max(1, num)
-    setQtdPorcoes(qtdFinal)
-
-    setItensPorcoes(prev => {
-      const novaLista = [...prev]
-      if (qtdFinal > novaLista.length) {
-        while (novaLista.length < qtdFinal) {
-          novaLista.push({ nome: '', gramas: '' })
+  const handleQtdPorcoesInputChange = (valorInput: string) => {
+    setQtdPorcoesStr(valorInput)
+    const num = parseInt(valorInput)
+    if (!isNaN(num) && num > 0) {
+      setItensPorcoes(prev => {
+        const novaLista = [...prev]
+        if (num > novaLista.length) {
+          while (novaLista.length < num) {
+            novaLista.push({ nome: '', gramas: '' })
+          }
+        } else {
+          novaLista.length = num
         }
-      } else {
-        novaLista.length = qtdFinal
-      }
-      return novaLista
-    })
+        return novaLista
+      })
+    }
   }
 
   const handleItemPorcaoChange = (index: number, campo: 'nome' | 'gramas', valor: string) => {
@@ -183,7 +181,7 @@ export default function Home() {
 
     const listaFinalIngredientes: Ingrediente[] = []
 
-    // 1. Adiciona os alimentos informados por porção
+    // 1. Alimentos informados por porção
     itensPorcoes.forEach((item) => {
       if (item.nome.trim()) {
         listaFinalIngredientes.push({
@@ -447,16 +445,16 @@ export default function Home() {
             <input
               type="number"
               min="1"
-              value={qtdPorcoes}
-              onChange={e => handleQtdPorcoesChange(e.target.value)}
+              value={qtdPorcoesStr}
+              onChange={e => handleQtdPorcoesInputChange(e.target.value)}
               style={{ ...inputStyle, width: '100%' }}
             />
           </div>
 
-          {/* FORMULÁRIO DINÂMICO BASEADO NO NÚMERO DE PORÇÕES */}
+          {/* FORMULÁRIO DINÂMICO DE ACORDO COM AS PORÇÕES */}
           <div style={{ background: '#f9fafb', padding: '12px', borderRadius: '8px', border: '1px solid #d1d5db', marginBottom: '12px' }}>
             <h4 style={{ margin: '0 0 10px 0', fontSize: '14px', color: '#000000', fontWeight: 'bold' }}>
-              Cadastro dos Alimentos ({qtdPorcoes} {qtdPorcoes === 1 ? 'porção' : 'porções'}):
+              Cadastro de Alimentos por Porção ({itensPorcoes.length}):
             </h4>
             
             {itensPorcoes.map((item, index) => (
