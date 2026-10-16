@@ -16,17 +16,24 @@ export const metadata: Metadata = {
   title: "Minha Dieta",
   description: "Aplicativo de Acompanhamento de Dieta",
   icons: {
-    icon: "/apple-touch-icon.png",
-    apple: "/apple-touch-icon.png",
+    icon: "/apple-touch-icon.png?v=1",
+    apple: "/apple-touch-icon.png?v=1",
   },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html
       lang="pt-BR"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1" />
+      </head>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );
