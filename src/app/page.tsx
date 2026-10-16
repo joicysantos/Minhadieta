@@ -282,11 +282,6 @@ export default function Home() {
     fontWeight: '500' as const
   }
 
-  const refeicoesFiltradasConsulta = refeicoes.filter(ref => {
-    const etapaAlvo = ETAPAS_REFEICOES.find(e => e.id === refeicaoConsulta)
-    return etapaAlvo ? ref.nome.toLowerCase().includes(etapaAlvo.titulo.toLowerCase()) : false
-  })
-
   return (
     <div style={{ maxWidth: '600px', margin: '0 auto', padding: '14px', fontFamily: 'system-ui, -apple-system, sans-serif', backgroundColor: '#f3f4f6', minHeight: '100vh', color: '#000000' }}>
       
@@ -304,11 +299,11 @@ export default function Home() {
         </button>
       </div>
 
-      {/* CONSULTA RÁPIDA / PAINEL PRINCIPAL */}
+      {/* SELEÇÃO E CADASTRO RÁPIDO DE REFEIÇÃO */}
       {!modoWizard && (
-        <div style={{ background: '#fff', padding: '14px', borderRadius: '10px', marginBottom: '14px', border: '2px solid #2563eb', boxShadow: '0 2px 4px rgba(0,0,0,0.08)' }}>
-          <h3 style={{ margin: '0 0 10px 0', fontSize: '15px', color: '#2563eb', fontWeight: 'bold' }}>
-            🔍 Selecionar Dia e Refeição para Cadastrar ou Consultar
+        <div style={{ background: '#fff', padding: '14px', borderRadius: '10px', marginBottom: '14px', border: '2px solid #047857', boxShadow: '0 2px 4px rgba(0,0,0,0.08)' }}>
+          <h3 style={{ margin: '0 0 10px 0', fontSize: '15px', color: '#047857', fontWeight: 'bold' }}>
+            ➕ Cadastrar Refeição
           </h3>
           
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '12px' }}>
@@ -344,30 +339,10 @@ export default function Home() {
 
           <button
             onClick={() => iniciarCadastroGuiado(refeicaoConsulta)}
-            style={{ width: '100%', padding: '12px', background: '#047857', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 'bold', fontSize: '14px', cursor: 'pointer', marginBottom: '12px' }}
+            style={{ width: '100%', padding: '12px', background: '#047857', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 'bold', fontSize: '14px', cursor: 'pointer' }}
           >
-            ➕ Cadastrar {ETAPAS_REFEICOES.find(e => e.id === refeicaoConsulta)?.titulo}
+            ➕ Iniciar Cadastro ({ETAPAS_REFEICOES.find(e => e.id === refeicaoConsulta)?.titulo})
           </button>
-
-          <div style={{ background: '#eff6ff', padding: '10px', borderRadius: '8px', border: '1px solid #bfdbfe' }}>
-            <strong style={{ fontSize: '13px', color: '#1e40af', display: 'block', marginBottom: '4px' }}>
-              Resultado Atual: {DIAS_SEMANA.find(d => d.valor === diaConsulta)?.nome} - {ETAPAS_REFEICOES.find(e => e.id === refeicaoConsulta)?.titulo}
-            </strong>
-
-            {refeicoesFiltradasConsulta.length === 0 ? (
-              <span style={{ fontSize: '12px', color: '#1e3a8a' }}>Nenhum item cadastrado para esta refeição neste dia.</span>
-            ) : (
-              refeicoesFiltradasConsulta.map((ref, idx) => (
-                <div key={idx} style={{ marginTop: '6px', fontSize: '13px', color: '#000' }}>
-                  {ref.ingredientes.map((ing, iIng) => (
-                    <div key={iIng}>
-                      • <strong>{formatarExibicaoItem(ing)}</strong>
-                    </div>
-                  ))}
-                </div>
-              ))
-            )}
-          </div>
         </div>
       )}
 
