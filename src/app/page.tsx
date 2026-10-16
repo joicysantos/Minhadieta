@@ -1,16 +1,3 @@
-O erro aconteceu porque o texto explicativo da minha resposta anterior (As opções de Proteína e Verdura...) acabou sendo copiado e colado para dentro do arquivo src/app/page.tsx.
-
-O arquivo de código deve conter exclusivamente o código TypeScript/React, sem textos de explicações ou títulos no topo.
-Passo 1: Corrigir o Arquivo no VS Code
-
-    Abra o arquivo src/app/page.tsx no VS Code.
-
-    Selecione todo o conteúdo (Ctrl + A) e apague (Delete).
-
-    Copie o bloco de código abaixo e cole no arquivo:
-
-TypeScript
-
 'use client'
 
 import { useState, useEffect } from 'react'
@@ -223,7 +210,7 @@ export default function Home() {
       }
     })
 
-    // 2. Proteína (Não exibe/adiciona no Lanche da Manhã)
+    // 2. Proteína (Oculto no Lanche da Manhã)
     if (!ehLancheManha && temProteina && nomeProteina.trim()) {
       listaFinalIngredientes.push({
         nome: `Proteína: ${nomeProteina.trim()}`,
@@ -231,7 +218,7 @@ export default function Home() {
       })
     }
 
-    // 3. Verduras/Hortaliças (Não exibe/adiciona no Café da Manhã e Lanche da Manhã)
+    // 3. Verduras/Hortaliças (Oculto no Café da Manhã e Lanche da Manhã)
     if (!ehCafeDaManha && !ehLancheManha && temVerdura) {
       verdurasSelecionadas.forEach(v => {
         listaFinalIngredientes.push({
