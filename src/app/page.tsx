@@ -1,7 +1,14 @@
-As opções de Proteína e Verdura/Hortaliça foram removidas da tela de cadastro do Lanche da Manhã.
-Código Atualizado (src/app/page.tsx)
+O erro aconteceu porque o texto explicativo da minha resposta anterior (As opções de Proteína e Verdura...) acabou sendo copiado e colado para dentro do arquivo src/app/page.tsx.
 
-Substitua todo o conteúdo do seu arquivo src/app/page.tsx no VS Code pelo código abaixo:
+O arquivo de código deve conter exclusivamente o código TypeScript/React, sem textos de explicações ou títulos no topo.
+Passo 1: Corrigir o Arquivo no VS Code
+
+    Abra o arquivo src/app/page.tsx no VS Code.
+
+    Selecione todo o conteúdo (Ctrl + A) e apague (Delete).
+
+    Copie o bloco de código abaixo e cole no arquivo:
+
 TypeScript
 
 'use client'
