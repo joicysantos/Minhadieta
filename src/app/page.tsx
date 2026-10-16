@@ -1,3 +1,9 @@
+As opções de Proteína e Verdura/Hortaliça foram removidas da tela de cadastro do Lanche da Manhã.
+Código Atualizado (src/app/page.tsx)
+
+Substitua todo o conteúdo do seu arquivo src/app/page.tsx no VS Code pelo código abaixo:
+TypeScript
+
 'use client'
 
 import { useState, useEffect } from 'react'
@@ -56,7 +62,7 @@ export default function Home() {
   const [nomeProteina, setNomeProteina] = useState('')
   const [gramasProteina, setGramasProteina] = useState('')
 
-  // Verduras e Hortaliças (Apenas para Almoço/Jantar/etc.)
+  // Verduras e Hortaliças
   const [temVerdura, setTemVerdura] = useState<boolean | null>(null)
   const [verdurasSelecionadas, setVerdurasSelecionadas] = useState<string[]>([])
   const [outraVerdura, setOutraVerdura] = useState('')
@@ -196,7 +202,9 @@ export default function Home() {
     if (!user) return
 
     const listaFinalIngredientes: Ingrediente[] = []
-    const ehCafeDaManha = ETAPAS_REFEICOES[etapaIndice].id === 'cafe'
+    const refeicaoIdAtual = ETAPAS_REFEICOES[etapaIndice].id
+    const ehCafeDaManha = refeicaoIdAtual === 'cafe'
+    const ehLancheManha = refeicaoIdAtual === 'lanche_manha'
 
     // 1. Alimentos informados por porção
     itensPorcoes.forEach((item) => {
@@ -208,16 +216,16 @@ export default function Home() {
       }
     })
 
-    // 2. Proteína
-    if (temProteina && nomeProteina.trim()) {
+    // 2. Proteína (Não exibe/adiciona no Lanche da Manhã)
+    if (!ehLancheManha && temProteina && nomeProteina.trim()) {
       listaFinalIngredientes.push({
         nome: `Proteína: ${nomeProteina.trim()}`,
         gramas: formatarGramaEntrada(gramasProteina)
       })
     }
 
-    // 3. Verduras/Hortaliças (Apenas se NÃO for café da manhã)
-    if (!ehCafeDaManha && temVerdura) {
+    // 3. Verduras/Hortaliças (Não exibe/adiciona no Café da Manhã e Lanche da Manhã)
+    if (!ehCafeDaManha && !ehLancheManha && temVerdura) {
       verdurasSelecionadas.forEach(v => {
         listaFinalIngredientes.push({
           nome: v,
@@ -312,7 +320,9 @@ export default function Home() {
     fontWeight: '500' as const
   }
 
-  const ehCafeDaManhaAtual = ETAPAS_REFEICOES[etapaIndice]?.id === 'cafe'
+  const refeicaoIdAtual = ETAPAS_REFEICOES[etapaIndice]?.id
+  const ehCafeDaManhaAtual = refeicaoIdAtual === 'cafe'
+  const ehLancheManhaAtual = refeicaoIdAtual === 'lanche_manha'
 
   return (
     <div style={{ maxWidth: '600px', margin: '0 auto', padding: '14px', fontFamily: 'system-ui, -apple-system, sans-serif', backgroundColor: '#f3f4f6', minHeight: '100vh', color: '#000000' }}>
@@ -464,7 +474,7 @@ export default function Home() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   <input
                     type="text"
-                    placeholder="Qual alimento? (ex: Pão, Ovos)"
+                    placeholder="Qual alimento? (ex: Fruta, Castanhas)"
                     value={item.nome}
                     onChange={e => handleItemPorcaoChange(index, 'nome', e.target.value)}
                     style={inputStyle}
@@ -480,47 +490,49 @@ export default function Home() {
               </div>
             ))}
 
-            {/* PROTEÍNA */}
-            <div style={{ marginTop: '12px', borderTop: '1px dashed #d1d5db', paddingTop: '10px' }}>
-              <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#000000', display: 'block' }}>Possui Proteína nesta refeição?</label>
-              <div style={{ display: 'flex', gap: '10px', marginTop: '6px' }}>
-                <button
-                  onClick={() => setTemProteina(true)}
-                  style={{ padding: '6px 14px', borderRadius: '6px', border: 'none', background: temProteina === true ? '#047857' : '#e5e7eb', color: temProteina === true ? '#fff' : '#000', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}
-                >
-                  Sim
-                </button>
-                <button
-                  onClick={() => { setTemProteina(false); setNomeProteina(''); setGramasProteina('') }}
-                  style={{ padding: '6px 14px', borderRadius: '6px', border: 'none', background: temProteina === false ? '#ef4444' : '#e5e7eb', color: temProteina === false ? '#fff' : '#000', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}
-                >
-                  Não
-                </button>
-              </div>
-
-              {temProteina && (
-                <div style={{ marginTop: '10px', background: '#fff', padding: '10px', borderRadius: '6px', border: '1px solid #d1d5db', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                  <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#047857' }}>Dados da Proteína:</span>
-                  <input
-                    type="text"
-                    placeholder="Qual proteína? (ex: Queijo, Ovos)"
-                    value={nomeProteina}
-                    onChange={e => setNomeProteina(e.target.value)}
-                    style={inputStyle}
-                  />
-                  <input
-                    type="text"
-                    placeholder="Quantidade em gramas? (ex: 50g)"
-                    value={gramasProteina}
-                    onChange={e => setGramasProteina(e.target.value)}
-                    style={inputStyle}
-                  />
+            {/* PROTEÍNA (Oculto no Lanche da Manhã) */}
+            {!ehLancheManhaAtual && (
+              <div style={{ marginTop: '12px', borderTop: '1px dashed #d1d5db', paddingTop: '10px' }}>
+                <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#000000', display: 'block' }}>Possui Proteína nesta refeição?</label>
+                <div style={{ display: 'flex', gap: '10px', marginTop: '6px' }}>
+                  <button
+                    onClick={() => setTemProteina(true)}
+                    style={{ padding: '6px 14px', borderRadius: '6px', border: 'none', background: temProteina === true ? '#047857' : '#e5e7eb', color: temProteina === true ? '#fff' : '#000', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}
+                  >
+                    Sim
+                  </button>
+                  <button
+                    onClick={() => { setTemProteina(false); setNomeProteina(''); setGramasProteina('') }}
+                    style={{ padding: '6px 14px', borderRadius: '6px', border: 'none', background: temProteina === false ? '#ef4444' : '#e5e7eb', color: temProteina === false ? '#fff' : '#000', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}
+                  >
+                    Não
+                  </button>
                 </div>
-              )}
-            </div>
 
-            {/* VERDURAS E HORTALIÇAS (Oculto no Café da Manhã) */}
-            {!ehCafeDaManhaAtual && (
+                {temProteina && (
+                  <div style={{ marginTop: '10px', background: '#fff', padding: '10px', borderRadius: '6px', border: '1px solid #d1d5db', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#047857' }}>Dados da Proteína:</span>
+                    <input
+                      type="text"
+                      placeholder="Qual proteína? (ex: Peito de frango)"
+                      value={nomeProteina}
+                      onChange={e => setNomeProteina(e.target.value)}
+                      style={inputStyle}
+                    />
+                    <input
+                      type="text"
+                      placeholder="Quantidade em gramas? (ex: 100g)"
+                      value={gramasProteina}
+                      onChange={e => setGramasProteina(e.target.value)}
+                      style={inputStyle}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* VERDURAS E HORTALIÇAS (Oculto no Café da Manhã e Lanche da Manhã) */}
+            {!ehCafeDaManhaAtual && !ehLancheManhaAtual && (
               <div style={{ marginTop: '12px', borderTop: '1px dashed #d1d5db', paddingTop: '10px' }}>
                 <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#000000', display: 'block' }}>Possui Verdura / Hortaliça nesta refeição?</label>
                 <div style={{ display: 'flex', gap: '10px', marginTop: '6px' }}>
