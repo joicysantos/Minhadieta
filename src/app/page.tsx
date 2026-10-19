@@ -11,7 +11,7 @@ export default function Login() {
   const [abaAtiva, setAbaAtiva] = useState<'login' | 'cadastro' | 'mudar_senha'>('login')
 
   // Campos de formulário
-  const [email, setEmail] = useState('')
+  const [matricula, setMatricula] = useState('')
   const [senha, setSenha] = useState('')
   
   // Campos específicos para mudar a senha
@@ -34,6 +34,16 @@ export default function Login() {
     marginBottom: '10px'
   }
 
+  // Converte a matrícula de 6 dígitos no formato interno do Supabase
+  const obterEmailMatricula = (mat: string) => {
+    return `${mat.trim()}@minhadieta.app`
+  }
+
+  const validarMatricula = (mat: string) => {
+    const apenasNumeros = /^\d{6}$/
+    return apenasNumeros.test(mat.trim())
+  }
+
   const limparCampos = () => {
     setSenha('')
     setSenhaAntiga('')
@@ -42,19 +52,27 @@ export default function Login() {
     setMensagem(null)
   }
 
-  // 1. AÇÃO: FAZER LOGIN
+  // 1. AÇÃO: FAZER LOGIN COM MATRÍCULA
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     setMensagem(null)
 
+    if (!validarMatricula(matricula)) {
+      setMensagem({ tipo: 'erro', texto: 'A matrícula deve conter exatamente 6 dígitos numéricos.' })
+      setLoading(false)
+      return
+    }
+
+    const emailFake = obterEmailMatricula(matricula)
+
     const { error } = await supabase.auth.signInWithPassword({
-      email,
+      email: emailFake,
       password: senha,
     })
 
     if (error) {
-      setMensagem({ tipo: 'erro', texto: 'Erro ao entrar: ' + error.message })
+      setMensagem({ tipo: 'erro', texto: 'Matrícula ou senha incorreta.' })
       setLoading(false)
       return
     }
@@ -62,11 +80,17 @@ export default function Login() {
     router.push('/')
   }
 
-  // 2. AÇÃO: FAZER CADASTRO
+  // 2. AÇÃO: FAZER CADASTRO DE MATRÍCULA
   const handleCadastro = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     setMensagem(null)
+
+    if (!validarMatricula(matricula)) {
+      setMensagem({ tipo: 'erro', texto: 'A matrícula deve conter exatamente 6 dígitos numéricos.' })
+      setLoading(false)
+      return
+    }
 
     if (senha.length < 6) {
       setMensagem({ tipo: 'erro', texto: 'A senha deve ter no mínimo 6 caracteres.' })
@@ -74,15 +98,17 @@ export default function Login() {
       return
     }
 
+    const emailFake = obterEmailMatricula(matricula)
+
     const { error } = await supabase.auth.signUp({
-      email,
+      email: emailFake,
       password: senha,
     })
 
     if (error) {
       setMensagem({ tipo: 'erro', texto: 'Erro no cadastro: ' + error.message })
     } else {
-      setMensagem({ tipo: 'sucesso', texto: '🎉 Cadastro realizado com sucesso! Você já pode fazer login.' })
+      setMensagem({ tipo: 'sucesso', texto: '🎉 Matrícula cadastrada com sucesso! Você já pode fazer login.' })
       setAbaAtiva('login')
       limparCampos()
     }
@@ -90,10 +116,15 @@ export default function Login() {
     setLoading(false)
   }
 
-  // 3. AÇÃO: MUDAR A SENHA (VALIDA A SENHA ANTIGA E ATUALIZA)
+  // 3. AÇÃO: MUDAR A SENHA (EXIGE A SENHA ANTERIOR)
   const handleMudarSenha = async (e: React.FormEvent) => {
     e.preventDefault()
     setMensagem(null)
+
+    if (!validarMatricula(matricula)) {
+      setMensagem({ tipo: 'erro', texto: 'A matrícula deve conter exatamente 6 dígitos numéricos.' })
+      return
+    }
 
     if (novaSenha.length < 6) {
       setMensagem({ tipo: 'erro', texto: 'A nova senha deve ter pelo menos 6 caracteres.' })
@@ -106,11 +137,12 @@ export default function Login() {
     }
 
     setLoading(true)
+    const emailFake = obterEmailMatricula(matricula)
 
     try {
-      // Passo A: Tenta autenticar o utilizador com o e-mail e a SENHA ANTIGA para confirmar identidade
+      // Passo A: Valida a senha antiga autenticando no Supabase
       const { error: errorAuth } = await supabase.auth.signInWithPassword({
-        email,
+        email: emailFake,
         password: senhaAntiga,
       })
 
@@ -120,7 +152,7 @@ export default function Login() {
         return
       }
 
-      // Passo B: Com a sessão iniciada, atualiza para a NOVA SENHA
+      // Passo B: Atualiza para a nova senha
       const { error: errorUpdate } = await supabase.auth.updateUser({
         password: novaSenha,
       })
@@ -128,13 +160,12 @@ export default function Login() {
       if (errorUpdate) {
         setMensagem({ tipo: 'erro', texto: 'Erro ao atualizar senha: ' + errorUpdate.message })
       } else {
-        // Passo C: Encerra a sessão atual para obrigar o utilizador a fazer login com a nova senha
         await supabase.auth.signOut()
-        setMensagem({ tipo: 'sucesso', texto: '🎉 Senha alterada com sucesso! Faça login com a sua nova senha.' })
+        setMensagem({ tipo: 'sucesso', texto: '🎉 Senha alterada com sucesso! Faça login com a nova senha.' })
         setAbaAtiva('login')
         limparCampos()
       }
-    } catch (err: any) {
+    } catch (err) {
       setMensagem({ tipo: 'erro', texto: 'Ocorreu um erro ao alterar a senha.' })
     } finally {
       setLoading(false)
@@ -206,7 +237,7 @@ export default function Login() {
           </button>
         </div>
 
-        {/* EXIBIÇÃO DE MENSAGENS DE ERRO OU SUCESSO */}
+        {/* EXIBIÇÃO DE MENSAGENS */}
         {mensagem && (
           <div style={{
             padding: '10px',
@@ -224,13 +255,14 @@ export default function Login() {
         {/* 1. ABA DE LOGIN */}
         {abaAtiva === 'login' && (
           <form onSubmit={handleLogin}>
-            <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>E-mail</label>
+            <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>Matrícula (6 dígitos)</label>
             <input
-              type="email"
+              type="text"
               required
-              placeholder="seu@email.com"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
+              maxLength={6}
+              placeholder="Ex: 123456"
+              value={matricula}
+              onChange={e => setMatricula(e.target.value.replace(/\D/g, ''))}
               style={inputStyle}
             />
 
@@ -257,13 +289,14 @@ export default function Login() {
         {/* 2. ABA DE CADASTRO */}
         {abaAtiva === 'cadastro' && (
           <form onSubmit={handleCadastro}>
-            <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>E-mail</label>
+            <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>Matrícula (6 dígitos)</label>
             <input
-              type="email"
+              type="text"
               required
-              placeholder="seu@email.com"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
+              maxLength={6}
+              placeholder="Ex: 123456"
+              value={matricula}
+              onChange={e => setMatricula(e.target.value.replace(/\D/g, ''))}
               style={inputStyle}
             />
 
@@ -290,13 +323,14 @@ export default function Login() {
         {/* 3. ABA DE MUDAR SENHA */}
         {abaAtiva === 'mudar_senha' && (
           <form onSubmit={handleMudarSenha}>
-            <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>E-mail da Conta</label>
+            <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>Matrícula (6 dígitos)</label>
             <input
-              type="email"
+              type="text"
               required
-              placeholder="seu@email.com"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
+              maxLength={6}
+              placeholder="Ex: 123456"
+              value={matricula}
+              onChange={e => setMatricula(e.target.value.replace(/\D/g, ''))}
               style={inputStyle}
             />
 
