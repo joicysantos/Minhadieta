@@ -90,7 +90,7 @@ export default function Login() {
     setLoading(false)
   }
 
-  // 3. AÇÃO: MUDAR A SENHA (VALIDA A SENHA ANTIGA PRIMEIRO)
+  // 3. AÇÃO: MUDAR A SENHA (VALIDA A SENHA ANTIGA E ATUALIZA)
   const handleMudarSenha = async (e: React.FormEvent) => {
     e.preventDefault()
     setMensagem(null)
@@ -107,32 +107,38 @@ export default function Login() {
 
     setLoading(true)
 
-    // Passo A: Testa se a senha antiga/atual está correta tentando autenticar
-    const { error: errorAuth } = await supabase.auth.signInWithPassword({
-      email,
-      password: senhaAntiga,
-    })
+    try {
+      // Passo A: Tenta autenticar o utilizador com o e-mail e a SENHA ANTIGA para confirmar identidade
+      const { error: errorAuth } = await supabase.auth.signInWithPassword({
+        email,
+        password: senhaAntiga,
+      })
 
-    if (errorAuth) {
-      setMensagem({ tipo: 'erro', texto: 'A senha antiga/atual informada está incorreta.' })
+      if (errorAuth) {
+        setMensagem({ tipo: 'erro', texto: 'A senha antiga/atual informada está incorreta.' })
+        setLoading(false)
+        return
+      }
+
+      // Passo B: Com a sessão iniciada, atualiza para a NOVA SENHA
+      const { error: errorUpdate } = await supabase.auth.updateUser({
+        password: novaSenha,
+      })
+
+      if (errorUpdate) {
+        setMensagem({ tipo: 'erro', texto: 'Erro ao atualizar senha: ' + errorUpdate.message })
+      } else {
+        // Passo C: Encerra a sessão atual para obrigar o utilizador a fazer login com a nova senha
+        await supabase.auth.signOut()
+        setMensagem({ tipo: 'sucesso', texto: '🎉 Senha alterada com sucesso! Faça login com a sua nova senha.' })
+        setAbaAtiva('login')
+        limparCampos()
+      }
+    } catch (err: any) {
+      setMensagem({ tipo: 'erro', texto: 'Ocorreu um erro ao alterar a senha.' })
+    } finally {
       setLoading(false)
-      return
     }
-
-    // Passo B: Atualiza para a nova senha
-    const { error: errorUpdate } = await supabase.auth.updateUser({
-      password: novaSenha,
-    })
-
-    if (errorUpdate) {
-      setMensagem({ tipo: 'erro', texto: 'Erro ao atualizar senha: ' + errorUpdate.message })
-    } else {
-      setMensagem({ tipo: 'sucesso', texto: '🎉 Senha alterada com sucesso! Faça login com sua nova senha.' })
-      setAbaAtiva('login')
-      limparCampos()
-    }
-
-    setLoading(false)
   }
 
   return (
