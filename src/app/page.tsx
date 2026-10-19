@@ -1,309 +1,22 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 
-type Ingrediente = { nome: string; porcao?: string; gramas?: string }
-type Refeicao = { horario: string; nome: string; ingredientes: Ingrediente[] }
-
-const DIAS_SEMANA = [
-  { valor: 'segunda', nome: 'Segunda-feira' },
-  { valor: 'terca', nome: 'Terça-feira' },
-  { valor: 'quarta', nome: 'Quarta-feira' },
-  { valor: 'quinta', nome: 'Quinta-feira' },
-  { valor: 'sexta', nome: 'Sexta-feira' },
-  { valor: 'sabado', nome: 'Sábado' },
-  { valor: 'domingo', nome: 'Domingo' },
-]
-
-const ETAPAS_REFEICOES = [
-  { id: 'cafe', titulo: 'Café da Manhã', horarioPadrao: '07:30' },
-  { id: 'lanche_manha', titulo: 'Lanche da Manhã', horarioPadrao: '09:30' },
-  { id: 'almoco', titulo: 'Almoço', horarioPadrao: '12:00' },
-  { id: 'lanche_tarde', titulo: 'Lanche da Tarde', horarioPadrao: '15:00' },
-  { id: 'jantar', titulo: 'Jantar', horarioPadrao: '19:00' },
-  { id: 'ceia', titulo: 'Ceia', horarioPadrao: '21:30' },
-]
-
-const OPCOES_VERDURAS = ['Alface', 'Tomate', 'Cenoura ralada', 'Pepino', 'Brócolis', 'Rúcula']
-
-export default function Home() {
+export default function Login() {
   const router = useRouter()
-  const [diaSelecionado, setDiaSelecionado] = useState('segunda')
-  const [refeicoes, setRefeicoes] = useState<Refeicao[]>([])
+  const [email, setEmail] = useState('')
+  const [senha, setSenha] = useState('')
+  
+  // Estados para a funcionalidade de alterar senha
+  const [modoMudarSenha, setModoMudarSenha] = useState(false)
+  const [senhaAtual, setSenhaAtual] = useState('')
+  const [novaSenha, setNovaSenha] = useState('')
+  const [confirmarNovaSenha, setConfirmarNovaSenha] = useState('')
+
   const [loading, setLoading] = useState(false)
-  const [usuarioEmail, setUsuarioEmail] = useState('')
-  const [modoWizard, setModoWizard] = useState(false)
-
-  // Consulta Rápida por Refeição
-  const [diaConsulta, setDiaConsulta] = useState('segunda')
-  const [refeicaoConsulta, setRefeicaoConsulta] = useState('cafe')
-
-  // Estado do Assistente (Wizard)
-  const [diaIndiceWizard, setDiaIndiceWizard] = useState(0)
-  const [etapaIndice, setEtapaIndice] = useState(0)
-  const [horarioAtual, setHorarioAtual] = useState('07:30')
-
-  // Quantidade de Porções e Lista Dinâmica de Alimentos
-  const [qtdPorcoesStr, setQtdPorcoesStr] = useState<string>('1')
-  const [itensPorcoes, setItensPorcoes] = useState<{ nome: string; gramas: string }[]>([
-    { nome: '', gramas: '' }
-  ])
-
-  // Proteína
-  const [temProteina, setTemProteina] = useState<boolean | null>(null)
-  const [nomeProteina, setNomeProteina] = useState('')
-  const [gramasProteina, setGramasProteina] = useState('')
-
-  // Verduras e Hortaliças
-  const [temVerdura, setTemVerdura] = useState<boolean | null>(null)
-  const [verdurasSelecionadas, setVerdurasSelecionadas] = useState<string[]>([])
-  const [outraVerdura, setOutraVerdura] = useState('')
-
-  // Fruta
-  const [perguntaFruta, setPerguntaFruta] = useState<boolean | null>(null)
-  const [nomeFruta, setNomeFruta] = useState('')
-  const [gramasFruta, setGramasFruta] = useState('')
-
-  // Campos Exclusivos para o Café da Manhã
-  const [perguntaAveia, setPerguntaAveia] = useState<boolean | null>(null)
-  const [gramasAveia, setGramasAveia] = useState('')
-  const [temCafeBebida, setTemCafeBebida] = useState<boolean | null>(null)
-
-  useEffect(() => {
-    const carregarDados = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) {
-        router.push('/login')
-        return
-      }
-      setUsuarioEmail(user.email || '')
-      carregarDieta(user.id, diaSelecionado)
-    }
-    carregarDados()
-  }, [diaSelecionado])
-
-  const carregarDieta = async (userId: string, dia: string) => {
-    setLoading(true)
-    const { data } = await supabase
-      .from('dietas')
-      .select('refeicoes')
-      .eq('user_id', userId)
-      .eq('dia_semana', dia)
-      .maybeSingle()
-
-    setRefeicoes(data?.refeicoes || [])
-    setLoading(false)
-  }
-
-  const salvarDietaNoBanco = async (userId: string, dia: string, novasRefeicoes: Refeicao[]) => {
-    setLoading(true)
-    const { error } = await supabase.from('dietas').upsert({
-      user_id: userId,
-      dia_semana: dia,
-      refeicoes: novasRefeicoes,
-    }, { onConflict: 'user_id,dia_semana' })
-
-    if (error) alert('Erro ao salvar no banco: ' + error.message)
-    setLoading(false)
-  }
-
-  const iniciarCadastroGuiado = (idRefeicao: string = 'cafe') => {
-    setModoWizard(true)
-    
-    const idxEtapa = ETAPAS_REFEICOES.findIndex(e => e.id === idRefeicao)
-    const idxFinal = idxEtapa !== -1 ? idxEtapa : 0
-
-    const idxDia = DIAS_SEMANA.findIndex(d => d.valor === diaConsulta)
-    const idxDiaFinal = idxDia !== -1 ? idxDia : 0
-
-    setDiaIndiceWizard(idxDiaFinal)
-    setDiaSelecionado(DIAS_SEMANA[idxDiaFinal].valor)
-    setEtapaIndice(idxFinal)
-    resetarRefeicaoTemp(idxFinal)
-  }
-
-  const resetarRefeicaoTemp = (idxEtapa: number) => {
-    const etapa = ETAPAS_REFEICOES[idxEtapa]
-    setHorarioAtual(etapa.horarioPadrao)
-    setQtdPorcoesStr('1')
-    setItensPorcoes([{ nome: '', gramas: '' }])
-    resetarFormIngrediente()
-  }
-
-  const resetarFormIngrediente = () => {
-    setTemProteina(null)
-    setNomeProteina('')
-    setGramasProteina('')
-
-    setTemVerdura(null)
-    setVerdurasSelecionadas([])
-    setOutraVerdura('')
-
-    setPerguntaFruta(null)
-    setNomeFruta('')
-    setGramasFruta('')
-
-    setPerguntaAveia(null)
-    setGramasAveia('')
-    setTemCafeBebida(null)
-  }
-
-  const handleQtdPorcoesInputChange = (valorInput: string) => {
-    setQtdPorcoesStr(valorInput)
-    const num = parseInt(valorInput)
-    if (!isNaN(num) && num > 0) {
-      setItensPorcoes(prev => {
-        const novaLista = [...prev]
-        if (num > novaLista.length) {
-          while (novaLista.length < num) {
-            novaLista.push({ nome: '', gramas: '' })
-          }
-        } else {
-          novaLista.length = num
-        }
-        return novaLista
-      })
-    }
-  }
-
-  const handleItemPorcaoChange = (index: number, campo: 'nome' | 'gramas', valor: string) => {
-    setItensPorcoes(prev => {
-      const novaLista = [...prev]
-      novaLista[index] = { ...novaLista[index], [campo]: valor }
-      return novaLista
-    })
-  }
-
-  const formatarGramaEntrada = (valor: string) => {
-    if (!valor) return ''
-    if (valor.toLowerCase().includes('vontade')) return 'À vontade'
-    const apenasNumeros = valor.replace(/[^0-9.,]/g, '')
-    return apenasNumeros ? `${apenasNumeros}g` : valor
-  }
-
-  const toggleVerdura = (item: string) => {
-    if (verdurasSelecionadas.includes(item)) {
-      setVerdurasSelecionadas(verdurasSelecionadas.filter(v => v !== item))
-    } else {
-      setVerdurasSelecionadas([...verdurasSelecionadas, item])
-    }
-  }
-
-  const cadastrarEAvancar = async () => {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
-
-    const listaFinalIngredientes: Ingrediente[] = []
-    const refeicaoIdAtual = ETAPAS_REFEICOES[etapaIndice].id
-    const ehCafeDaManha = refeicaoIdAtual === 'cafe'
-    const ehLancheManha = refeicaoIdAtual === 'lanche_manha'
-    const ehLancheTarde = refeicaoIdAtual === 'lanche_tarde'
-
-    // 1. Alimentos informados por porção
-    itensPorcoes.forEach((item) => {
-      if (item.nome.trim()) {
-        listaFinalIngredientes.push({
-          nome: item.nome.trim(),
-          gramas: formatarGramaEntrada(item.gramas)
-        })
-      }
-    })
-
-    // 2. Proteína (Oculto no Lanche da Manhã)
-    if (!ehLancheManha && temProteina && nomeProteina.trim()) {
-      listaFinalIngredientes.push({
-        nome: `Proteína: ${nomeProteina.trim()}`,
-        gramas: formatarGramaEntrada(gramasProteina)
-      })
-    }
-
-    // 3. Verduras/Hortaliças (Oculto no Café da Manhã, Lanche da Manhã e Lanche da Tarde)
-    if (!ehCafeDaManha && !ehLancheManha && !ehLancheTarde && temVerdura) {
-      verdurasSelecionadas.forEach(v => {
-        listaFinalIngredientes.push({
-          nome: v,
-          gramas: 'À vontade'
-        })
-      })
-      if (outraVerdura.trim()) {
-        listaFinalIngredientes.push({
-          nome: outraVerdura.trim(),
-          gramas: 'À vontade'
-        })
-      }
-    }
-
-    // 4. Fruta
-    if (perguntaFruta && nomeFruta.trim()) {
-      listaFinalIngredientes.push({
-        nome: `Fruta: ${nomeFruta.trim()}`,
-        gramas: formatarGramaEntrada(gramasFruta)
-      })
-    }
-
-    // 5. Opções Exclusivas do Café da Manhã
-    if (ehCafeDaManha) {
-      if (perguntaAveia && gramasAveia.trim()) {
-        listaFinalIngredientes.push({
-          nome: 'Aveia',
-          gramas: formatarGramaEntrada(gramasAveia)
-        })
-      }
-      if (temCafeBebida) {
-        listaFinalIngredientes.push({
-          nome: 'Café',
-          gramas: ''
-        })
-      }
-    }
-
-    if (listaFinalIngredientes.length === 0) {
-      alert('Adicione pelo menos um alimento antes de cadastrar a refeição.')
-      return
-    }
-
-    const diaAtualKey = DIAS_SEMANA[diaIndiceWizard].valor
-    const etapa = ETAPAS_REFEICOES[etapaIndice]
-    
-    const novaRefeicao: Refeicao = {
-      horario: horarioAtual,
-      nome: etapa.titulo,
-      ingredientes: listaFinalIngredientes
-    }
-
-    const refeicoesSemDuplicar = refeicoes.filter(ref => ref.nome !== etapa.titulo)
-    const listaAtualizada = [...refeicoesSemDuplicar, novaRefeicao]
-
-    setRefeicoes(listaAtualizada)
-    await salvarDietaNoBanco(user.id, diaAtualKey, listaAtualizada)
-
-    alert(`🎉 ${etapa.titulo} cadastrado com sucesso!`)
-    setModoWizard(false)
-  }
-
-  const gerardorPDF = async () => {
-    const html2pdf = (await import('html2pdf.js')).default
-    const elemento = document.getElementById('conteudo-dieta')
-    if (!elemento) return
-
-    html2pdf().set({
-      margin: 8,
-      filename: `dieta_${diaSelecionado}.pdf`,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2 },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-    }).from(elemento).save()
-  }
-
-  const formatarExibicaoItem = (ing: Ingrediente) => {
-    let texto = ing.nome
-    if (ing.gramas) {
-      texto += ing.gramas === 'À vontade' ? ' (À vontade)' : ` (${ing.gramas})`
-    }
-    return texto
-  }
+  const [mensagem, setMensagem] = useState<{ tipo: 'sucesso' | 'erro'; texto: string } | null>(null)
 
   const inputStyle = {
     padding: '10px',
@@ -312,385 +25,206 @@ export default function Home() {
     fontSize: '14px',
     color: '#000000',
     backgroundColor: '#ffffff',
-    fontWeight: '500' as const
+    fontWeight: '500' as const,
+    width: '100%',
+    marginBottom: '10px'
   }
 
-  const refeicaoIdAtual = ETAPAS_REFEICOES[etapaIndice]?.id
-  const ehCafeDaManhaAtual = refeicaoIdAtual === 'cafe'
-  const ehLancheManhaAtual = refeicaoIdAtual === 'lanche_manha'
-  const ehLancheTardeAtual = refeicaoIdAtual === 'lanche_tarde'
+  // Função para Entrar
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setLoading(true)
+    setMensagem(null)
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password: senha,
+    })
+
+    if (error) {
+      setMensagem({ tipo: 'erro', texto: 'Erro ao entrar: ' + error.message })
+      setLoading(false)
+      return
+    }
+
+    router.push('/')
+  }
+
+  // Função para Mudar a Senha (Valida senha atual + define nova)
+  const handleMudarSenha = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setMensagem(null)
+
+    if (novaSenha.length < 6) {
+      setMensagem({ tipo: 'erro', texto: 'A nova senha deve ter pelo menos 6 caracteres.' })
+      return
+    }
+
+    if (novaSenha !== confirmarNovaSenha) {
+      setMensagem({ tipo: 'erro', texto: 'A nova senha e a confirmação não coincidem.' })
+      return
+    }
+
+    setLoading(true)
+
+    // 1. Valida se a senha ATUAL está correta fazendo re-autenticação
+    const { error: errorAuth } = await supabase.auth.signInWithPassword({
+      email,
+      password: senhaAtual,
+    })
+
+    if (errorAuth) {
+      setMensagem({ tipo: 'erro', texto: 'A senha atual informada está incorreta.' })
+      setLoading(false)
+      return
+    }
+
+    // 2. Atualiza para a NOVA senha
+    const { error: errorUpdate } = await supabase.auth.updateUser({
+      password: novaSenha,
+    })
+
+    if (errorUpdate) {
+      setMensagem({ tipo: 'erro', texto: 'Erro ao atualizar senha: ' + errorUpdate.message })
+    } else {
+      setMensagem({ tipo: 'sucesso', texto: '🎉 Senha alterada com sucesso! Você já pode entrar.' })
+      setModoMudarSenha(false)
+      setSenhaAtual('')
+      setNovaSenha('')
+      setConfirmarNovaSenha('')
+      setSenha('')
+    }
+
+    setLoading(false)
+  }
 
   return (
-    <div style={{ maxWidth: '600px', margin: '0 auto', padding: '14px', fontFamily: 'system-ui, -apple-system, sans-serif', backgroundColor: '#f3f4f6', minHeight: '100vh', color: '#000000' }}>
-      
-      {/* Cabeçalho */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', background: '#fff', padding: '12px 16px', borderRadius: '10px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
-        <div>
-          <h1 style={{ fontSize: '18px', margin: 0, fontWeight: 'bold', color: '#000000' }}>🥗 Minha Dieta</h1>
-          <small style={{ color: '#374151', fontSize: '12px', fontWeight: 'bold' }}>{usuarioEmail}</small>
-        </div>
-        <button
-          onClick={async () => { await supabase.auth.signOut(); router.push('/login') }}
-          style={{ padding: '6px 12px', background: '#ef4444', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold', cursor: 'pointer' }}
-        >
-          Sair
-        </button>
-      </div>
+    <div style={{ maxWidth: '400px', margin: '40px auto', padding: '20px', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+      <div style={{ background: '#fff', padding: '24px', borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', border: '1px solid #e5e7eb' }}>
+        <h1 style={{ fontSize: '20px', fontWeight: 'bold', color: '#047857', marginBottom: '16px', textAlign: 'center' }}>
+          🥗 Minha Dieta
+        </h1>
 
-      {/* SELEÇÃO E CADASTRO RÁPIDO DE REFEIÇÃO */}
-      {!modoWizard && (
-        <div style={{ background: '#fff', padding: '14px', borderRadius: '10px', marginBottom: '14px', border: '2px solid #047857', boxShadow: '0 2px 4px rgba(0,0,0,0.08)' }}>
-          <h3 style={{ margin: '0 0 10px 0', fontSize: '15px', color: '#047857', fontWeight: 'bold' }}>
-            ➕ Cadastrar Refeição
-          </h3>
-          
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '12px' }}>
-            <div>
-              <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>Qual Dia?</label>
-              <select
-                value={diaConsulta}
-                onChange={e => {
-                  setDiaConsulta(e.target.value)
-                  setDiaSelecionado(e.target.value)
-                }}
-                style={{ ...inputStyle, width: '100%', padding: '6px' }}
-              >
-                {DIAS_SEMANA.map(d => (
-                  <option key={d.valor} value={d.valor}>{d.nome}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>Qual Refeição?</label>
-              <select
-                value={refeicaoConsulta}
-                onChange={e => setRefeicaoConsulta(e.target.value)}
-                style={{ ...inputStyle, width: '100%', padding: '6px' }}
-              >
-                {ETAPAS_REFEICOES.map(e => (
-                  <option key={e.id} value={e.id}>{e.titulo}</option>
-                ))}
-              </select>
-            </div>
+        {mensagem && (
+          <div style={{
+            padding: '10px',
+            borderRadius: '6px',
+            marginBottom: '12px',
+            fontSize: '13px',
+            fontWeight: 'bold',
+            background: mensagem.tipo === 'sucesso' ? '#d1fae5' : '#fee2e2',
+            color: mensagem.tipo === 'sucesso' ? '#065f46' : '#991b1b'
+          }}>
+            {mensagem.texto}
           </div>
+        )}
 
-          <button
-            onClick={() => iniciarCadastroGuiado(refeicaoConsulta)}
-            style={{ width: '100%', padding: '12px', background: '#047857', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 'bold', fontSize: '14px', cursor: 'pointer' }}
-          >
-            ➕ Iniciar Cadastro ({ETAPAS_REFEICOES.find(e => e.id === refeicaoConsulta)?.titulo})
-          </button>
-        </div>
-      )}
-
-      {/* SELEÇÃO DO DIA DA SEMANA */}
-      <div style={{ background: '#fff', padding: '12px', borderRadius: '10px', marginBottom: '14px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
-        <label style={{ display: 'block', fontWeight: 'bold', fontSize: '13px', marginBottom: '6px', color: '#000000' }}>
-          Ver Dieta Completa do Dia:
-        </label>
-        <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '4px' }}>
-          {DIAS_SEMANA.map(d => (
-            <button
-              key={d.valor}
-              onClick={() => { setDiaSelecionado(d.valor); setDiaConsulta(d.valor); setModoWizard(false) }}
-              style={{
-                padding: '8px 12px',
-                borderRadius: '20px',
-                border: 'none',
-                fontWeight: 'bold',
-                fontSize: '12px',
-                background: diaSelecionado === d.valor ? '#047857' : '#e5e7eb',
-                color: diaSelecionado === d.valor ? '#ffffff' : '#000000',
-                whiteSpace: 'nowrap',
-                cursor: 'pointer'
-              }}
-            >
-              {d.nome}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* WIZARD DE CADASTRO */}
-      {modoWizard && (
-        <div style={{ background: '#fff', padding: '18px', borderRadius: '12px', border: '2px solid #047857', marginBottom: '16px', boxShadow: '0 4px 12px rgba(0,0,0,0.15)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e5e7eb', paddingBottom: '10px', marginBottom: '12px' }}>
-            <div>
-              <span style={{ fontSize: '11px', textTransform: 'uppercase', fontWeight: 'bold', color: '#047857' }}>
-                {DIAS_SEMANA[diaIndiceWizard].nome}
-              </span>
-              <h2 style={{ margin: 0, fontSize: '17px', color: '#000000', fontWeight: 'bold' }}>
-                CADASTRANDO: {ETAPAS_REFEICOES[etapaIndice].titulo.toUpperCase()}
-              </h2>
-            </div>
-            <button
-              onClick={() => setModoWizard(false)}
-              style={{ background: '#fee2e2', color: '#dc2626', border: 'none', padding: '4px 10px', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold', cursor: 'pointer' }}
-            >
-              Cancelar
-            </button>
-          </div>
-
-          <div style={{ marginBottom: '12px' }}>
-            <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#000000' }}>Horário da Refeição:</label>
+        {!modoMudarSenha ? (
+          /* FORMULÁRIO DE LOGIN */
+          <form onSubmit={handleLogin}>
+            <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>E-mail</label>
             <input
-              type="time"
-              value={horarioAtual}
-              onChange={e => setHorarioAtual(e.target.value)}
-              style={{ ...inputStyle, marginLeft: '8px', padding: '4px 8px' }}
+              type="email"
+              required
+              placeholder="seu@email.com"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              style={inputStyle}
             />
-          </div>
 
-          {/* 1. DIGITAR A QUANTIDADE DE PORÇÕES */}
-          <div style={{ background: '#eff6ff', padding: '12px', borderRadius: '8px', border: '1px solid #bfdbfe', marginBottom: '14px' }}>
-            <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#1e40af', display: 'block', marginBottom: '4px' }}>
-              Quantidade de porções nesta refeição? (ex: 2)
-            </label>
+            <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>Senha</label>
             <input
-              type="number"
-              min="1"
-              value={qtdPorcoesStr}
-              onChange={e => handleQtdPorcoesInputChange(e.target.value)}
-              style={{ ...inputStyle, width: '100%' }}
+              type="password"
+              required
+              placeholder="Sua senha"
+              value={senha}
+              onChange={e => setSenha(e.target.value)}
+              style={inputStyle}
             />
-          </div>
 
-          {/* FORMULÁRIO DINÂMICO DE ACORDO COM AS PORÇÕES */}
-          <div style={{ background: '#f9fafb', padding: '12px', borderRadius: '8px', border: '1px solid #d1d5db', marginBottom: '12px' }}>
-            <h4 style={{ margin: '0 0 10px 0', fontSize: '14px', color: '#000000', fontWeight: 'bold' }}>
-              Cadastro de Alimentos por Porção ({itensPorcoes.length}):
-            </h4>
-            
-            {itensPorcoes.map((item, index) => (
-              <div key={index} style={{ marginBottom: '12px', background: '#fff', padding: '10px', borderRadius: '6px', border: '1px solid #e5e7eb' }}>
-                <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#2563eb', display: 'block', marginBottom: '6px' }}>
-                  Porção {index + 1}:
-                </span>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                  <input
-                    type="text"
-                    placeholder="Qual alimento? (ex: Fruta, Castanhas)"
-                    value={item.nome}
-                    onChange={e => handleItemPorcaoChange(index, 'nome', e.target.value)}
-                    style={inputStyle}
-                  />
-                  <input
-                    type="text"
-                    placeholder="Quantidade em gramas? (ex: 50g, 60g)"
-                    value={item.gramas}
-                    onChange={e => handleItemPorcaoChange(index, 'gramas', e.target.value)}
-                    style={inputStyle}
-                  />
-                </div>
-              </div>
-            ))}
-
-            {/* PROTEÍNA (Oculto no Lanche da Manhã) */}
-            {!ehLancheManhaAtual && (
-              <div style={{ marginTop: '12px', borderTop: '1px dashed #d1d5db', paddingTop: '10px' }}>
-                <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#000000', display: 'block' }}>Possui Proteína nesta refeição?</label>
-                <div style={{ display: 'flex', gap: '10px', marginTop: '6px' }}>
-                  <button
-                    onClick={() => setTemProteina(true)}
-                    style={{ padding: '6px 14px', borderRadius: '6px', border: 'none', background: temProteina === true ? '#047857' : '#e5e7eb', color: temProteina === true ? '#fff' : '#000', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}
-                  >
-                    Sim
-                  </button>
-                  <button
-                    onClick={() => { setTemProteina(false); setNomeProteina(''); setGramasProteina('') }}
-                    style={{ padding: '6px 14px', borderRadius: '6px', border: 'none', background: temProteina === false ? '#ef4444' : '#e5e7eb', color: temProteina === false ? '#fff' : '#000', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}
-                  >
-                    Não
-                  </button>
-                </div>
-
-                {temProteina && (
-                  <div style={{ marginTop: '10px', background: '#fff', padding: '10px', borderRadius: '6px', border: '1px solid #d1d5db', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#047857' }}>Dados da Proteína:</span>
-                    <input
-                      type="text"
-                      placeholder="Qual proteína? (ex: Peito de frango)"
-                      value={nomeProteina}
-                      onChange={e => setNomeProteina(e.target.value)}
-                      style={inputStyle}
-                    />
-                    <input
-                      type="text"
-                      placeholder="Quantidade em gramas? (ex: 100g)"
-                      value={gramasProteina}
-                      onChange={e => setGramasProteina(e.target.value)}
-                      style={inputStyle}
-                    />
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* VERDURAS E HORTALIÇAS (Oculto no Café da Manhã, Lanche da Manhã e Lanche da Tarde) */}
-            {!ehCafeDaManhaAtual && !ehLancheManhaAtual && !ehLancheTardeAtual && (
-              <div style={{ marginTop: '12px', borderTop: '1px dashed #d1d5db', paddingTop: '10px' }}>
-                <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#000000', display: 'block' }}>Possui Verdura / Hortaliça nesta refeição?</label>
-                <div style={{ display: 'flex', gap: '10px', marginTop: '6px' }}>
-                  <button
-                    onClick={() => setTemVerdura(true)}
-                    style={{ padding: '6px 14px', borderRadius: '6px', border: 'none', background: temVerdura === true ? '#047857' : '#e5e7eb', color: temVerdura === true ? '#fff' : '#000', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}
-                  >
-                    Sim
-                  </button>
-                  <button
-                    onClick={() => { setTemVerdura(false); setVerdurasSelecionadas([]); setOutraVerdura('') }}
-                    style={{ padding: '6px 14px', borderRadius: '6px', border: 'none', background: temVerdura === false ? '#ef4444' : '#e5e7eb', color: temVerdura === false ? '#fff' : '#000', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}
-                  >
-                    Não
-                  </button>
-                </div>
-
-                {temVerdura && (
-                  <div style={{ marginTop: '10px', background: '#fff', padding: '10px', borderRadius: '6px', border: '1px solid #d1d5db' }}>
-                    <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#047857', display: 'block', marginBottom: '8px' }}>
-                      Marque as opções desejadas:
-                    </span>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-                      {OPCOES_VERDURAS.map((item, idx) => (
-                        <label key={idx} style={{ fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px', color: '#000', fontWeight: '500', cursor: 'pointer' }}>
-                          <input
-                            type="checkbox"
-                            checked={verdurasSelecionadas.includes(item)}
-                            onChange={() => toggleVerdura(item)}
-                          />
-                          {item}
-                        </label>
-                      ))}
-                    </div>
-
-                    <input
-                      type="text"
-                      placeholder="Outra verdura/hortaliça? (opcional)"
-                      value={outraVerdura}
-                      onChange={e => setOutraVerdura(e.target.value)}
-                      style={{ ...inputStyle, width: '100%', marginTop: '8px', padding: '6px' }}
-                    />
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* FRUTA */}
-            <div style={{ marginTop: '12px', borderTop: '1px dashed #d1d5db', paddingTop: '10px' }}>
-              <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#000000', display: 'block' }}>Deseja cadastrar alguma Fruta?</label>
-              <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
-                <button onClick={() => setPerguntaFruta(true)} style={{ padding: '4px 10px', fontSize: '11px', borderRadius: '4px', border: 'none', background: perguntaFruta ? '#047857' : '#e5e7eb', color: perguntaFruta ? '#fff' : '#000', fontWeight: 'bold' }}>Sim</button>
-                <button onClick={() => setPerguntaFruta(false)} style={{ padding: '4px 10px', fontSize: '11px', borderRadius: '4px', border: 'none', background: perguntaFruta === false ? '#ef4444' : '#e5e7eb', color: perguntaFruta === false ? '#fff' : '#000', fontWeight: 'bold' }}>Não</button>
-              </div>
-
-              {perguntaFruta && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '6px' }}>
-                  <input placeholder="Qual fruta? (ex: Mamão, Banana)" value={nomeFruta} onChange={e => setNomeFruta(e.target.value)} style={inputStyle} />
-                  <input placeholder="Gramas? (ex: 100g)" value={gramasFruta} onChange={e => setGramasFruta(e.target.value)} style={inputStyle} />
-                </div>
-              )}
-            </div>
-
-            {/* OPÇÕES EXCLUSIVAS DO CAFÉ DA MANHÃ */}
-            {ehCafeDaManhaAtual && (
-              <>
-                {/* AVEIA */}
-                <div style={{ marginTop: '12px', borderTop: '1px dashed #d1d5db', paddingTop: '10px' }}>
-                  <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#000000', display: 'block' }}>Deseja cadastrar Aveia?</label>
-                  <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
-                    <button onClick={() => setPerguntaAveia(true)} style={{ padding: '4px 10px', fontSize: '11px', borderRadius: '4px', border: 'none', background: perguntaAveia ? '#047857' : '#e5e7eb', color: perguntaAveia ? '#fff' : '#000', fontWeight: 'bold' }}>Sim</button>
-                    <button onClick={() => setPerguntaAveia(false)} style={{ padding: '4px 10px', fontSize: '11px', borderRadius: '4px', border: 'none', background: perguntaAveia === false ? '#ef4444' : '#e5e7eb', color: perguntaAveia === false ? '#fff' : '#000', fontWeight: 'bold' }}>Não</button>
-                  </div>
-
-                  {perguntaAveia && (
-                    <input
-                      placeholder="Gramas da aveia? (ex: 30g)"
-                      value={gramasAveia}
-                      onChange={e => setGramasAveia(e.target.value)}
-                      style={{ ...inputStyle, width: '100%', marginTop: '6px' }}
-                    />
-                  )}
-                </div>
-
-                {/* CAFÉ BEBIDA */}
-                <div style={{ marginTop: '12px', borderTop: '1px dashed #d1d5db', paddingTop: '10px' }}>
-                  <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#000000', display: 'block' }}>Possui Café nesta refeição?</label>
-                  <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
-                    <button onClick={() => setTemCafeBebida(true)} style={{ padding: '4px 10px', fontSize: '11px', borderRadius: '4px', border: 'none', background: temCafeBebida ? '#047857' : '#e5e7eb', color: temCafeBebida ? '#fff' : '#000', fontWeight: 'bold' }}>Sim</button>
-                    <button onClick={() => setTemCafeBebida(false)} style={{ padding: '4px 10px', fontSize: '11px', borderRadius: '4px', border: 'none', background: temCafeBebida === false ? '#ef4444' : '#e5e7eb', color: temCafeBebida === false ? '#fff' : '#000', fontWeight: 'bold' }}>Não</button>
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
-
-          <div style={{ background: '#f3f4f6', padding: '12px', borderRadius: '8px', border: '1px solid #d1d5db', textAlign: 'center' }}>
             <button
-              onClick={cadastrarEAvancar}
-              style={{ width: '100%', padding: '12px', background: '#047857', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 'bold', fontSize: '14px', cursor: 'pointer' }}
+              type="submit"
+              disabled={loading}
+              style={{ width: '100%', padding: '12px', background: '#047857', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 'bold', fontSize: '14px', cursor: 'pointer', marginTop: '6px' }}
             >
-              Cadastrar {ETAPAS_REFEICOES[etapaIndice].titulo}
+              {loading ? 'Entrando...' : 'Entrar'}
             </button>
-          </div>
-        </div>
-      )}
 
-      {/* EXIBIÇÃO DA DIETA COMPLETA DO DIA */}
-      <div id="conteudo-dieta" style={{ background: '#fff', padding: '16px', borderRadius: '10px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
-        <h2 style={{ fontSize: '18px', color: '#047857', borderBottom: '2px solid #047857', paddingBottom: '6px', marginTop: 0, fontWeight: 'bold' }}>
-          Dieta Completa - {DIAS_SEMANA.find(d => d.valor === diaSelecionado)?.nome}
-        </h2>
-
-        {refeicoes.length === 0 ? (
-          <p style={{ color: '#4b5563', fontSize: '14px', textAlign: 'center', margin: '30px 0', fontWeight: '500' }}>
-            Nenhuma dieta cadastrada para este dia ainda.
-          </p>
+            <div style={{ marginTop: '16px', textAlign: 'center' }}>
+              <button
+                type="button"
+                onClick={() => { setModoMudarSenha(true); setMensagem(null) }}
+                style={{ background: 'none', border: 'none', color: '#2563eb', fontSize: '13px', fontWeight: 'bold', cursor: 'pointer' }}
+              >
+                🔒 Deseja alterar sua senha?
+              </button>
+            </div>
+          </form>
         ) : (
-          refeicoes.map((ref, iRef) => (
-            <div key={iRef} style={{ marginBottom: '20px', borderBottom: '1px solid #e5e7eb', paddingBottom: '12px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h3 style={{ fontSize: '15px', color: '#000000', margin: '0 0 6px 0', fontWeight: 'bold' }}>
-                  {ref.horario} - {ref.nome}
-                </h3>
-                <button
-                  onClick={async () => {
-                    if (confirm('Deseja excluir esta refeição?')) {
-                      const { data: { user } } = await supabase.auth.getUser()
-                      if (!user) return
-                      const filtradas = refeicoes.filter((_, idx) => idx !== iRef)
-                      setRefeicoes(filtradas)
-                      salvarDietaNoBanco(user.id, diaSelecionado, filtradas)
-                    }
-                  }}
-                  style={{ background: 'none', border: 'none', color: '#ef4444', fontSize: '12px', fontWeight: 'bold', cursor: 'pointer' }}
-                >
-                  Excluir
-                </button>
-              </div>
+          /* FORMULÁRIO DE ALTERAÇÃO DE SENHA */
+          <form onSubmit={handleMudarSenha}>
+            <h3 style={{ fontSize: '15px', fontWeight: 'bold', color: '#000', marginBottom: '12px' }}>Alterar Senha</h3>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', fontSize: '13px', color: '#000000', fontWeight: '500' }}>
-                {ref.ingredientes.map((ing, iIng) => (
-                  <div key={iIng}>
-                    • {formatarExibicaoItem(ing)}
-                  </div>
-                ))}
-              </div>
+            <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>E-mail da Conta</label>
+            <input
+              type="email"
+              required
+              placeholder="seu@email.com"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              style={inputStyle}
+            />
+
+            <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>Senha Atual</label>
+            <input
+              type="password"
+              required
+              placeholder="Digite a senha atual"
+              value={senhaAtual}
+              onChange={e => setSenhaAtual(e.target.value)}
+              style={inputStyle}
+            />
+
+            <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>Nova Senha</label>
+            <input
+              type="password"
+              required
+              placeholder="Digite a nova senha (mínimo 6 dígitos)"
+              value={novaSenha}
+              onChange={e => setNovaSenha(e.target.value)}
+              style={inputStyle}
+            />
+
+            <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>Confirmar Nova Senha</label>
+            <input
+              type="password"
+              required
+              placeholder="Repita a nova senha"
+              value={confirmarNovaSenha}
+              onChange={e => setConfirmarNovaSenha(e.target.value)}
+              style={inputStyle}
+            />
+
+            <button
+              type="submit"
+              disabled={loading}
+              style={{ width: '100%', padding: '12px', background: '#2563eb', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 'bold', fontSize: '14px', cursor: 'pointer', marginTop: '6px' }}
+            >
+              {loading ? 'Atualizando...' : 'Confirmar e Alterar Senha'}
+            </button>
+
+            <div style={{ marginTop: '12px', textAlign: 'center' }}>
+              <button
+                type="button"
+                onClick={() => { setModoMudarSenha(false); setMensagem(null) }}
+                style={{ background: 'none', border: 'none', color: '#4b5563', fontSize: '13px', fontWeight: 'bold', cursor: 'pointer' }}
+              >
+                ← Voltar para o Login
+              </button>
             </div>
-          ))
+          </form>
         )}
       </div>
-
-      <div style={{ marginTop: '14px' }}>
-        <button
-          onClick={gerardorPDF}
-          disabled={refeicoes.length === 0}
-          style={{ width: '100%', padding: '14px', background: '#2563eb', color: '#fff', border: 'none', borderRadius: '10px', fontWeight: 'bold', fontSize: '14px', cursor: 'pointer', opacity: refeicoes.length === 0 ? 0.5 : 1 }}
-        >
-          📄 Baixar Dieta de {DIAS_SEMANA.find(d => d.valor === diaSelecionado)?.nome} em PDF
-        </button>
-      </div>
-
     </div>
   )
 }
