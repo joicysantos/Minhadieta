@@ -199,6 +199,7 @@ export default function Home() {
     const refeicaoIdAtual = ETAPAS_REFEICOES[etapaIndice].id
     const ehCafeDaManha = refeicaoIdAtual === 'cafe'
     const ehLancheManha = refeicaoIdAtual === 'lanche_manha'
+    const ehLancheTarde = refeicaoIdAtual === 'lanche_tarde'
 
     // 1. Alimentos informados por porção
     itensPorcoes.forEach((item) => {
@@ -218,8 +219,8 @@ export default function Home() {
       })
     }
 
-    // 3. Verduras/Hortaliças (Oculto no Café da Manhã e Lanche da Manhã)
-    if (!ehCafeDaManha && !ehLancheManha && temVerdura) {
+    // 3. Verduras/Hortaliças (Oculto no Café da Manhã, Lanche da Manhã e Lanche da Tarde)
+    if (!ehCafeDaManha && !ehLancheManha && !ehLancheTarde && temVerdura) {
       verdurasSelecionadas.forEach(v => {
         listaFinalIngredientes.push({
           nome: v,
@@ -317,6 +318,7 @@ export default function Home() {
   const refeicaoIdAtual = ETAPAS_REFEICOES[etapaIndice]?.id
   const ehCafeDaManhaAtual = refeicaoIdAtual === 'cafe'
   const ehLancheManhaAtual = refeicaoIdAtual === 'lanche_manha'
+  const ehLancheTardeAtual = refeicaoIdAtual === 'lanche_tarde'
 
   return (
     <div style={{ maxWidth: '600px', margin: '0 auto', padding: '14px', fontFamily: 'system-ui, -apple-system, sans-serif', backgroundColor: '#f3f4f6', minHeight: '100vh', color: '#000000' }}>
@@ -525,8 +527,8 @@ export default function Home() {
               </div>
             )}
 
-            {/* VERDURAS E HORTALIÇAS (Oculto no Café da Manhã e Lanche da Manhã) */}
-            {!ehCafeDaManhaAtual && !ehLancheManhaAtual && (
+            {/* VERDURAS E HORTALIÇAS (Oculto no Café da Manhã, Lanche da Manhã e Lanche da Tarde) */}
+            {!ehCafeDaManhaAtual && !ehLancheManhaAtual && !ehLancheTardeAtual && (
               <div style={{ marginTop: '12px', borderTop: '1px dashed #d1d5db', paddingTop: '10px' }}>
                 <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#000000', display: 'block' }}>Possui Verdura / Hortaliça nesta refeição?</label>
                 <div style={{ display: 'flex', gap: '10px', marginTop: '6px' }}>
