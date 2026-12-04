@@ -111,7 +111,7 @@ export default function Home() {
 
   const iniciarCadastroGuiado = (idRefeicao: string = 'cafe') => {
     setModoWizard(true)
-    
+
     const idxEtapa = ETAPAS_REFEICOES.findIndex(e => e.id === idRefeicao)
     const idxFinal = idxEtapa !== -1 ? idxEtapa : 0
 
@@ -266,7 +266,7 @@ export default function Home() {
 
     const diaAtualKey = DIAS_SEMANA[diaIndiceWizard].valor
     const etapa = ETAPAS_REFEICOES[etapaIndice]
-    
+
     const novaRefeicao: Refeicao = {
       horario: horarioAtual,
       nome: etapa.titulo,
@@ -322,16 +322,26 @@ export default function Home() {
   const ehLancheTardeAtual = refeicaoIdAtual === 'lanche_tarde'
 
   return (
-    
     <div style={{ maxWidth: '600px', margin: '0 auto', padding: '14px', fontFamily: 'system-ui, -apple-system, sans-serif', backgroundColor: '#f3f4f6', minHeight: '100vh', color: '#000000' }}>
-        
-        <style>{`
-          input::placeholder {
-            color: #4b5563;
-            opacity: 1;
-          }
-        `}</style>
-      
+      <style>{`
+        input, select, textarea {
+          color: #000000 !important;
+          background-color: #ffffff !important;
+          opacity: 1 !important;
+        }
+        input::placeholder, textarea::placeholder {
+          color: #4b5563 !important;
+          opacity: 1 !important;
+        }
+        input:-webkit-autofill,
+        input:-webkit-autofill:hover,
+        input:-webkit-autofill:focus {
+          -webkit-text-fill-color: #000000 !important;
+          -webkit-box-shadow: 0 0 0px 1000px #ffffff inset !important;
+          transition: background-color 5000s ease-in-out 0s;
+        }
+      `}</style>
+
       {/* Cabeçalho */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', background: '#fff', padding: '12px 16px', borderRadius: '10px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
         <div>
@@ -352,7 +362,7 @@ export default function Home() {
           <h3 style={{ margin: '0 0 10px 0', fontSize: '15px', color: '#047857', fontWeight: 'bold' }}>
             ➕ Cadastrar Refeição
           </h3>
-          
+
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '12px' }}>
             <div>
               <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>Qual Dia?</label>
@@ -470,7 +480,7 @@ export default function Home() {
             <h4 style={{ margin: '0 0 10px 0', fontSize: '14px', color: '#000000', fontWeight: 'bold' }}>
               Cadastro de Alimentos por Porção ({itensPorcoes.length}):
             </h4>
-            
+
             {itensPorcoes.map((item, index) => (
               <div key={index} style={{ marginBottom: '12px', background: '#fff', padding: '10px', borderRadius: '6px', border: '1px solid #e5e7eb' }}>
                 <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#2563eb', display: 'block', marginBottom: '6px' }}>
@@ -681,7 +691,7 @@ export default function Home() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', fontSize: '13px', color: '#000000', fontWeight: '500' }}>
                 {ref.ingredientes.map((ing, iIng) => (
                   <div key={iIng}>
-                    • {formatarExibicaoItem(ing)}
+                    - {formatarExibicaoItem(ing)}
                   </div>
                 ))}
               </div>
@@ -699,7 +709,6 @@ export default function Home() {
           📄 Baixar Dieta de {DIAS_SEMANA.find(d => d.valor === diaSelecionado)?.nome} em PDF
         </button>
       </div>
-
     </div>
   )
 }
