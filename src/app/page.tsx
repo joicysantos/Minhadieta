@@ -312,6 +312,7 @@ export default function Home() {
     fontSize: '14px',
     color: '#000000',
     backgroundColor: '#ffffff',
+    opacity: 1,
     fontWeight: '500' as const
   }
 
@@ -321,7 +322,15 @@ export default function Home() {
   const ehLancheTardeAtual = refeicaoIdAtual === 'lanche_tarde'
 
   return (
+    
     <div style={{ maxWidth: '600px', margin: '0 auto', padding: '14px', fontFamily: 'system-ui, -apple-system, sans-serif', backgroundColor: '#f3f4f6', minHeight: '100vh', color: '#000000' }}>
+        
+        <style>{`
+          input::placeholder {
+            color: #4b5563;
+            opacity: 1;
+          }
+        `}</style>
       
       {/* Cabeçalho */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', background: '#fff', padding: '12px 16px', borderRadius: '10px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
